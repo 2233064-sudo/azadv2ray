@@ -84,7 +84,7 @@ try {
 
   const bootstrapRequest = {
     method: "POST",
-    headers: { "content-type": "application/json", "x-bootstrap-token": "wrong-ci-token" },
+    headers: { "content-type": "application/json", "x-bootstrap-token": "wrong-ci-token", "cf-connecting-ip": "203.0.113.99" },
     body: JSON.stringify({ email: "ci-owner@example.invalid", password: "ci-only-password-never-used" })
   };
   for (let attempt = 0; attempt < 5; attempt++) {
