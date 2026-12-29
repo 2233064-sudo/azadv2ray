@@ -75,8 +75,10 @@ jobs:
       - name: Check deployed staging runtime
         run: |
           curl --fail --silent --show-error https://azadv2ray-staging.tir140412.workers.dev/ | grep -q "AZADV2RAY"
+          curl --fail --silent --show-error https://azadv2ray-staging.tir140412.workers.dev/ | grep -q "تاریخچه همگام‌سازی"
+          curl --fail --silent --show-error https://azadv2ray-staging.tir140412.workers.dev/ | grep -q "مدیریت اشتراک‌ها"
           curl --fail --silent --show-error https://azadv2ray-staging.tir140412.workers.dev/api/v1/health | jq -e '.status == "ok" and .database == "connected"'
-          curl --fail --silent --show-error https://azadv2ray-staging.tir140412.workers.dev/api/v1/sources | jq -e '.publishableCount == 0'
+          curl --fail --silent --show-error https://azadv2ray-staging.tir140412.workers.dev/api/v1/sources | jq -e '.publishableCount == 0 and (.sources | length == 3)'
           code=$(curl --silent --output /tmp/admin-response --write-out '%{http_code}' https://azadv2ray-staging.tir140412.workers.dev/api/v1/admin/sources)
           test "$code" = "401"
           code=$(curl --silent --output /tmp/auth-response --write-out '%{http_code}' https://azadv2ray-staging.tir140412.workers.dev/api/v1/auth/me)
