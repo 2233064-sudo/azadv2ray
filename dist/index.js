@@ -371,7 +371,10 @@ async function syncApprovedSource(env, sourceId) {
     "INSERT INTO source_sync_history (id, source_id, started_at, status, summary) VALUES (?, ?, ?, 'running', ?)"
   ).bind(syncId, sourceId, startedAt, "Source discovery started").run();
   try {
-    const discovery = await discoverSourceData(source, env.GITHUB_TOKEN);
+    const fileHistory = await env.DB.prepare(
+      "SELECT path, last_fetched_at FROM source_files WHERE source_id = ?"
+    ).bind(sourceId).all();
+    const discovery = await discoverSourceData(source, env.GITHUB_TOKEN, fileHistory.results);
     const discovered = discovery.configs.slice(0, 400);
     const fileIds = /* @__PURE__ */ new Map();
     const countries = /* @__PURE__ */ new Map();
