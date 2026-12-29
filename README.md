@@ -6,7 +6,13 @@
 
 ## وضعیت فعلی
 
-این مخزن در مرحله پایه‌گذاری است. هیچ قابلیت عملیاتی تا زمان پیاده‌سازی و اجرای تست مربوطه، آماده یا تأییدشده محسوب نمی‌شود.
+**وضعیت: بازیابی staging در حال انجام، آماده بهره‌برداری نیست.**
+
+- مخزن `main` فاقد سورس اصلی برنامه بود.
+- باندل منتشرشده Worker آزمایشی و snapshot ساختار D1 در شاخه ممیزی حفظ شده‌اند.
+- هنوز سورس TypeScript قابل build، تست‌های خودکار، و فرایند deploy تکرارپذیر بازیابی نشده‌اند.
+- هیچ منبعی به دلیل وضعیت مجوز فعال نیست و هیچ کانفیگی در D1 موجود نیست.
+- Production deploy انجام نشده است.
 
 ## اصول امنیت و انتشار
 
@@ -18,21 +24,20 @@
 - نسخه پایدار از شاخه توسعه جدا نگهداری می‌شود.
 - سرویس پولی بدون تأیید صریح فعال نخواهد شد.
 
+## وضعیت بازیابی
+
+شاخه ممیزی: [audit/staging-review-2026-12-29](https://github.com/2233064-sudo/azadv2ray/tree/audit/staging-review-2026-12-29)
+
+- [گزارش ممیزی](AUDIT_2026-12-29.md)
+- [وضعیت بازیابی](docs/RECOVERY_STATUS.md)
+- [فهرست API مشاهده‌شده](docs/API_INVENTORY.md)
+- [سیاست امنیت](SECURITY.md)
+- [باندل بازیابی staging](recovery/worker.bundle.js)
+- [Snapshot ساختار D1](recovery/schema.snapshot.sql)
+
 ## فناوری هدف
 
 Cloudflare Workers, D1, KV (در صورت نیاز)، Cron Triggers، TypeScript، Web UI/PWA و GitHub Actions.
-
-## مستندات
-
-- [معماری](docs/ARCHITECTURE.md)
-- [فهرست منابع](docs/SOURCE_INVENTORY.md)
-- [مجوزها](docs/LICENSING.md)
-- [امنیت](SECURITY.md)
-- [وضعیت پیاده‌سازی](docs/IMPLEMENTATION_STATUS.md)
-
-## توسعه محلی
-
-نیازمند Node.js LTS و npm است. دستورات دقیق پس از تثبیت وابستگی‌ها در این فایل تکمیل می‌شوند.
 
 ## License
 
