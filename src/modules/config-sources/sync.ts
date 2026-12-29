@@ -48,6 +48,10 @@ export async function syncApprovedSource(env: Env, sourceId: string): Promise<Sy
   const syncId = crypto.randomUUID();
   const startedAt = new Date().toISOString();
   await env.DB.prepare(
+    "UPDATE source_sync_history SET status = 'failed', finished_at = ?, error_count = 1, summary = 'اجرای قبلی بیش از ۳۰ دقیقه بدون پایان مانده بود و منقضی شد.' WHERE source_id = ? AND status = 'running' AND julianday(started_at) < julianday('now', '-30 minutes')"
+  ).bind(startedAt, sourceId).run();
+  // A partial unique index permits only one active sync per source. Concurrent clicks fail closed.
+  await env.DB.prepare(
     "INSERT INTO source_sync_history (id, source_id, started_at, status, summary) VALUES (?, ?, ?, 'running', ?)"
   ).bind(syncId, sourceId, startedAt, "Source discovery started").run();
 
