@@ -286,14 +286,15 @@ function countryNameFromCode(code) {
 __name(countryNameFromCode, "countryNameFromCode");
 var MAX_FILES_PER_SYNC = 50;
 var MAX_FILE_BYTES = 1e6;
-async function discoverConfigsFromSource(source, token) {
+async function discoverSourceData(source, token) {
   if (!source.enabled || source.licenseStatus !== "approved") {
     throw new Error("Source is disabled or its license is not approved");
   }
   const files = await listRepositoryDataFiles(source.repository, source.branch, token);
-  const discovered = [];
+  const configs = [];
+  const fetchedFiles = [];
   for (const file of files.slice(0, MAX_FILES_PER_SYNC)) {
-    if (discovered.length >= 400) break;
+    if (configs.length >= 400) break;
     if (file.size < 1 || file.size > MAX_FILE_BYTES || !file.download_url) continue;
     const url = new URL(file.download_url);
     if (url.protocol !== "https:" || url.hostname !== "raw.githubusercontent.com") {
@@ -309,10 +310,16 @@ async function discoverConfigsFromSource(source, token) {
     if (declaredLength > MAX_FILE_BYTES) continue;
     const bytes = await response.arrayBuffer();
     if (bytes.byteLength > MAX_FILE_BYTES) continue;
+    fetchedFiles.push({
+      sourcePath: file.path,
+      sourceFileSha: file.sha,
+      sourceFileSize: bytes.byteLength,
+      rawUrl: file.download_url
+    });
     const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
-    for (const config of extractConfigUris(text, Math.min(500, 400 - discovered.length))) {
-      if (discovered.length >= 400) break;
-      discovered.push({
+    for (const config of extractConfigUris(text, Math.min(500, 400 - configs.length))) {
+      if (configs.length >= 400) break;
+      configs.push({
         ...config,
         sourceId: source.id,
         sourceRepository: source.repository,
@@ -325,10 +332,10 @@ async function discoverConfigsFromSource(source, token) {
     }
   }
   const unique = /* @__PURE__ */ new Map();
-  for (const item of discovered) if (!unique.has(item.uri)) unique.set(item.uri, item);
-  return [...unique.values()];
+  for (const item of configs) if (!unique.has(item.uri)) unique.set(item.uri, item);
+  return { configs: [...unique.values()], files: fetchedFiles };
 }
-__name(discoverConfigsFromSource, "discoverConfigsFromSource");
+__name(discoverSourceData, "discoverSourceData");
 
 // src/modules/config-sources/sync.ts
 async function syncApprovedSource(env, sourceId) {
@@ -354,28 +361,30 @@ async function syncApprovedSource(env, sourceId) {
     "INSERT INTO source_sync_history (id, source_id, started_at, status, summary) VALUES (?, ?, ?, 'running', ?)"
   ).bind(syncId, sourceId, startedAt, "Source discovery started").run();
   try {
-    const discovered = (await discoverConfigsFromSource(source, env.GITHUB_TOKEN)).slice(0, 400);
+    const discovery = await discoverSourceData(source, env.GITHUB_TOKEN);
+    const discovered = discovery.configs.slice(0, 400);
     const fileIds = /* @__PURE__ */ new Map();
     const countries = /* @__PURE__ */ new Map();
+    for (const file of discovery.files) {
+      if (fileIds.has(file.sourcePath)) continue;
+      const fileId = "sf_" + await sha256(sourceId + "|" + file.sourcePath);
+      const fetchedAt = (/* @__PURE__ */ new Date()).toISOString();
+      await env.DB.prepare(`
+        INSERT INTO source_files (id, source_id, path, raw_url, content_sha, size_bytes, status, last_fetched_at)
+        VALUES (?, ?, ?, ?, ?, ?, 'fetched', ?)
+        ON CONFLICT(source_id, path) DO UPDATE SET
+          raw_url = excluded.raw_url,
+          content_sha = excluded.content_sha,
+          size_bytes = excluded.size_bytes,
+          status = 'fetched',
+          last_fetched_at = excluded.last_fetched_at,
+          last_error = NULL
+      `).bind(fileId, sourceId, file.sourcePath, file.rawUrl, file.sourceFileSha, file.sourceFileSize, fetchedAt).run();
+      const saved = await env.DB.prepare("SELECT id FROM source_files WHERE source_id = ? AND path = ? LIMIT 1").bind(sourceId, file.sourcePath).first();
+      if (!saved) throw new Error("Source file inventory could not be persisted");
+      fileIds.set(file.sourcePath, saved.id);
+    }
     for (const item of discovered) {
-      if (!fileIds.has(item.sourcePath)) {
-        const fileId = "sf_" + await sha256(sourceId + "|" + item.sourcePath);
-        const fetchedAt = (/* @__PURE__ */ new Date()).toISOString();
-        await env.DB.prepare(`
-          INSERT INTO source_files (id, source_id, path, raw_url, content_sha, size_bytes, status, last_fetched_at)
-          VALUES (?, ?, ?, ?, ?, ?, 'fetched', ?)
-          ON CONFLICT(source_id, path) DO UPDATE SET
-            raw_url = excluded.raw_url,
-            content_sha = excluded.content_sha,
-            size_bytes = excluded.size_bytes,
-            status = 'fetched',
-            last_fetched_at = excluded.last_fetched_at,
-            last_error = NULL
-        `).bind(fileId, sourceId, item.sourcePath, item.rawUrl, item.sourceFileSha, item.sourceFileSize, fetchedAt).run();
-        const saved = await env.DB.prepare("SELECT id FROM source_files WHERE source_id = ? AND path = ? LIMIT 1").bind(sourceId, item.sourcePath).first();
-        if (!saved) throw new Error("Source file inventory could not be persisted");
-        fileIds.set(item.sourcePath, saved.id);
-      }
       if (item.countryCode !== "ZZ") countries.set(item.countryCode, countryNameFromCode(item.countryCode));
     }
     const statements = [];
@@ -392,13 +401,13 @@ async function syncApprovedSource(env, sourceId) {
     const finishedAt = (/* @__PURE__ */ new Date()).toISOString();
     statements.push(env.DB.prepare(
       "UPDATE source_sync_history SET finished_at = ?, status = 'completed', discovered_count = ?, fetched_count = ?, summary = ? WHERE id = ?"
-    ).bind(finishedAt, discovered.length, fileIds.size, "Configs stored as review; country metadata is source-path-derived; no connection health asserted", syncId));
+    ).bind(finishedAt, discovered.length, discovery.files.length, "Source file inventory persisted; configs stored as review; country metadata is source-path-derived; no connection health asserted", syncId));
     const results = await env.DB.batch(statements);
     const inserted = results.slice(countries.size, countries.size + discovered.length).reduce((sum, result) => sum + (result.meta.changes ?? 0), 0);
     await env.DB.prepare(
       "UPDATE sources SET last_checked_at = ?, last_success_at = ?, last_error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?"
     ).bind(finishedAt, finishedAt, sourceId).run();
-    return { sourceId, discovered: discovered.length, inserted, filesFetched: fileIds.size, status: "completed" };
+    return { sourceId, discovered: discovered.length, inserted, filesFetched: discovery.files.length, status: "completed" };
   } catch (error) {
     const message = error instanceof Error ? error.message.slice(0, 500) : "Unknown sync error";
     await env.DB.prepare(
