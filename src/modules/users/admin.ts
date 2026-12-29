@@ -51,9 +51,14 @@ export async function setManagedUserStatus(
   if (target.role === "owner") throw new Error("Owner status cannot be changed here");
   if (actorRole !== "owner" && target.role !== "user") throw new Error("Only the owner can change administrator status");
   if (target.id === actorId) throw new Error("Cannot change your own account status");
-  await env.DB.batch([
-    env.DB.prepare("UPDATE users SET status = ? WHERE id = ?").bind(status, userId),
-    env.DB.prepare("INSERT INTO audit_logs (id, actor_user_id, action, target_type, target_id, metadata_json) VALUES (?, ?, 'user.status_changed', 'user', ?, ?)")
-      .bind(crypto.randomUUID(), actorId, userId, JSON.stringify({ status }))
-  ]);
+  const statements = [
+    env.DB.prepare("UPDATE users SET status = ? WHERE id = ?").bind(status, userId)
+  ];
+  if (status !== "active") {
+    statements.push(env.DB.prepare("UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL")
+      .bind(new Date().toISOString(), userId));
+  }
+  statements.push(env.DB.prepare("INSERT INTO audit_logs (id, actor_user_id, action, target_type, target_id, metadata_json) VALUES (?, ?, 'user.status_changed', 'user', ?, ?)")
+    .bind(crypto.randomUUID(), actorId, userId, JSON.stringify({ status, sessionsRevoked: status !== "active" })));
+  await env.DB.batch(statements);
 }
