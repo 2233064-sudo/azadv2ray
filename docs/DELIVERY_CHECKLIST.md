@@ -17,7 +17,7 @@
 - [ ] بازیابی سورس TypeScript ماژولار و وابستگی‌های اصلی؛ در حال حاضر فقط bundle کامپایل‌شده موجود است.
 - [x] تولید و commit کردن package-lock.json و تبدیل نصب CI به npm ci؛ Wrangler روی 4.177.0 و Node روی 22.19.0 تثبیت شدند.
 - [x] تست‌های واحد parser/extraction و source discovery مرجع در CI: 12/12 موفق؛ این تست‌ها روی مراجع بازسازی‌شده هستند، نه سورس اصلی بازیابی‌نشده.
-- [ ] penetration test مستقل و آزمون امنیتی جامع؛ smoke test محلی احراز هویت، bootstrap fail-closed و CSRF با موفقیت انجام شد.
+- [ ] penetration test مستقل و آزمون امنیتی جامع؛ smoke test محلی احراز هویت و Origin guard با موفقیت انجام شد؛ CSRF با نشست معتبر هنوز تست نشده است.
 - [ ] سخت‌سازی CSP با nonce/hash برای حذف unsafe-inline و تست مرورگر واقعی.
 - [ ] افزودن rate limit و token کوتاه‌عمر/یک‌بارمصرف برای bootstrap مالک پیش از فعال‌سازی آن.
 - [ ] تنظیم Secret bootstrap مالک از مسیر امن.
