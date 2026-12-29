@@ -21,8 +21,8 @@ vars = { APP_ENV = "staging-recovery", PUBLIC_APP_NAME = "AZADV2RAY STAGING RECO
 
 [[env.staging.d1_databases]]
 binding = "DB"
-database_name = "azadv2ray-staging-db"
-database_id = "ce755d26-add1-4a45-95a6-3f97786b7b7d"
+database_name = "azadv2ray-staging-recovery-db"
+database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
 [env.staging.triggers]
