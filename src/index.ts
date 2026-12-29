@@ -6,7 +6,7 @@ import { getAdminOverview, listConfigReview, listCountryStats, setCountryEnabled
 import { login, currentUser, logout, sessionCookie, clearSessionCookie, readSessionCookie } from "./modules/users/auth";
 import { SOURCE_REGISTRY, publishableSources } from "./modules/config-sources/registry";
 
-const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
+const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" };
 function json(data: unknown, status = 200, extraHeaders: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(data), { status, headers: { ...JSON_HEADERS, ...extraHeaders } });
 }
