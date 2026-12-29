@@ -3,21 +3,27 @@ import { sha256 } from "../config-engine/parse";
 import { countryNameFromCode, discoverSourceData } from "./discover";
 
 interface SourceRow {
-  id: string;
-  name: string;
-  repository: string;
-  branch: string;
-  enabled: number;
-  license_status: SourceDefinition["licenseStatus"];
-  priority: number;
+  id: string; name: string; repository: string; branch: string; enabled: number;
+  license_status: SourceDefinition["licenseStatus"]; priority: number;
 }
+interface FileRow { path: string; last_fetched_at: string | null; }
 
 export interface SyncResult {
   sourceId: string;
   discovered: number;
   inserted: number;
+  filesInventoried: number;
   filesFetched: number;
   status: "completed";
+}
+
+async function runBatches(env: Env, statements: D1PreparedStatement[], chunkSize = 100): Promise<number> {
+  let changes = 0;
+  for (let index = 0; index < statements.length; index += chunkSize) {
+    const results = await env.DB.batch(statements.slice(index, index + chunkSize));
+    changes += results.reduce((sum, result) => sum + (result.meta.changes ?? 0), 0);
+  }
+  return changes;
 }
 
 export async function syncApprovedSource(env: Env, sourceId: string): Promise<SyncResult> {
@@ -40,59 +46,76 @@ export async function syncApprovedSource(env: Env, sourceId: string): Promise<Sy
   ).bind(syncId, sourceId, startedAt, "Source discovery started").run();
 
   try {
-    const fileHistory = await env.DB.prepare(
+    const existing = await env.DB.prepare(
       "SELECT path, last_fetched_at FROM source_files WHERE source_id = ?"
-    ).bind(sourceId).all<{ path: string; last_fetched_at: string | null }>();
-    const discovery = await discoverSourceData(source, env.GITHUB_TOKEN, fileHistory.results);
-    const discovered = discovery.configs.slice(0, 400);
-    const fileIds = new Map<string, string>();
+    ).bind(sourceId).all<FileRow>();
+    const discovery = await discoverSourceData(source, env.GITHUB_TOKEN, existing.results);
+    const currentPaths = new Set(discovery.inventory.map(file => file.sourcePath));
+    const inventoryStatements: D1PreparedStatement[] = [];
     const countries = new Map<string, string>();
-    for (const file of discovery.files) {
-      if (fileIds.has(file.sourcePath)) continue;
+
+    for (const file of discovery.inventory) {
       const fileId = "sf_" + await sha256(sourceId + "|" + file.sourcePath);
-      const fetchedAt = new Date().toISOString();
-      await env.DB.prepare(`
-        INSERT INTO source_files (id, source_id, path, raw_url, content_sha, size_bytes, status, last_fetched_at)
-        VALUES (?, ?, ?, ?, ?, ?, 'fetched', ?)
+      inventoryStatements.push(env.DB.prepare(`
+        INSERT INTO source_files (id, source_id, path, raw_url, content_sha, size_bytes, status)
+        VALUES (?, ?, ?, ?, ?, ?, 'discovered')
         ON CONFLICT(source_id, path) DO UPDATE SET
           raw_url = excluded.raw_url,
           content_sha = excluded.content_sha,
           size_bytes = excluded.size_bytes,
-          status = 'fetched',
-          last_fetched_at = excluded.last_fetched_at,
-          last_error = NULL
-      `).bind(fileId, sourceId, file.sourcePath, file.rawUrl, file.sourceFileSha, file.sourceFileSize, fetchedAt).run();
-      const saved = await env.DB.prepare("SELECT id FROM source_files WHERE source_id = ? AND path = ? LIMIT 1")
-        .bind(sourceId, file.sourcePath).first<{ id: string }>();
-      if (!saved) throw new Error("Source file inventory could not be persisted");
-      fileIds.set(file.sourcePath, saved.id);
+          status = CASE WHEN source_files.status = 'fetched' THEN 'fetched' ELSE 'discovered' END
+      `).bind(fileId, sourceId, file.sourcePath, file.rawUrl, file.sourceFileSha, file.sourceFileSize));
+      if (file.countryCode !== "ZZ") countries.set(file.countryCode, countryNameFromCode(file.countryCode));
     }
-    for (const item of discovered) {
-      if (item.countryCode !== "ZZ") countries.set(item.countryCode, countryNameFromCode(item.countryCode));
-    }
-
-    const statements: D1PreparedStatement[] = [];
     for (const [code, name] of countries) {
-      statements.push(env.DB.prepare("INSERT OR IGNORE INTO countries (code, name, enabled) VALUES (?, ?, 0)").bind(code, name));
+      inventoryStatements.push(env.DB.prepare(
+        "INSERT OR IGNORE INTO countries (code, name, enabled) VALUES (?, ?, 0)"
+      ).bind(code, name));
     }
-    for (const item of discovered) {
-      const hash = await sha256(item.uri);
+    for (const file of existing.results) {
+      if (!currentPaths.has(file.path)) {
+        inventoryStatements.push(env.DB.prepare(
+          "UPDATE source_files SET status = 'missing' WHERE source_id = ? AND path = ?"
+        ).bind(sourceId, file.path));
+      }
+    }
+    await runBatches(env, inventoryStatements);
+
+    const fetchedAt = new Date().toISOString();
+    const fetchedStatements = discovery.files.map(file => env.DB.prepare(
+      "UPDATE source_files SET status = 'fetched', last_fetched_at = ?, raw_url = ?, content_sha = ?, size_bytes = ?, last_error = NULL WHERE source_id = ? AND path = ?"
+    ).bind(fetchedAt, file.rawUrl, file.sourceFileSha, file.sourceFileSize, sourceId, file.sourcePath));
+    await runBatches(env, fetchedStatements);
+
+    const storedFiles = await env.DB.prepare(
+      "SELECT id, path FROM source_files WHERE source_id = ?"
+    ).bind(sourceId).all<{ id: string; path: string }>();
+    const fileIds = new Map(storedFiles.results.map(file => [file.path, file.id]));
+    const configStatements: D1PreparedStatement[] = [];
+    for (const item of discovery.configs.slice(0, 400)) {
       const fileId = fileIds.get(item.sourcePath);
-      statements.push(env.DB.prepare(
+      const hash = await sha256(item.uri);
+      configStatements.push(env.DB.prepare(
         "INSERT OR IGNORE INTO configs (id, config_hash, protocol, uri, country_code, tier, source_id, source_file_id, status) VALUES (?, ?, ?, ?, ?, 'public', ?, ?, 'review')"
       ).bind(crypto.randomUUID(), hash, item.protocol, item.uri, item.countryCode, sourceId, fileId ?? null));
     }
+    const inserted = await runBatches(env, configStatements);
     const finishedAt = new Date().toISOString();
-    statements.push(env.DB.prepare(
+    await env.DB.prepare(
       "UPDATE source_sync_history SET finished_at = ?, status = 'completed', discovered_count = ?, fetched_count = ?, summary = ? WHERE id = ?"
-    ).bind(finishedAt, discovered.length, discovery.files.length, "Source file inventory persisted; configs stored as review; country metadata is source-path-derived; no connection health asserted", syncId));
-    const results = await env.DB.batch(statements);
-    const inserted = results.slice(countries.size, countries.size + discovered.length)
-      .reduce((sum, result) => sum + (result.meta.changes ?? 0), 0);
+    ).bind(
+      finishedAt, discovery.configs.length, discovery.files.length,
+      "Full file tree inventoried; oldest files fetched first; country is source-path-derived; configs remain review-only",
+      syncId
+    ).run();
     await env.DB.prepare(
       "UPDATE sources SET last_checked_at = ?, last_success_at = ?, last_error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?"
     ).bind(finishedAt, finishedAt, sourceId).run();
-    return { sourceId, discovered: discovered.length, inserted, filesFetched: discovery.files.length, status: "completed" };
+    return {
+      sourceId, discovered: discovery.configs.length, inserted,
+      filesInventoried: discovery.inventory.length, filesFetched: discovery.files.length,
+      status: "completed"
+    };
   } catch (error) {
     const message = error instanceof Error ? error.message.slice(0, 500) : "Unknown sync error";
     await env.DB.prepare(
