@@ -67,6 +67,7 @@ export async function changeOwnPassword(
   currentPassword: string,
   newPassword: string
 ): Promise<{ token: string; expiresAt: string }> {
+  if (!currentPassword || currentPassword.length > 256) throw new Error("Current password is incorrect");
   const user = await env.DB.prepare("SELECT password_hash FROM users WHERE id = ? LIMIT 1")
     .bind(userId).first<{ password_hash: string | null }>();
   if (!user?.password_hash || !(await verifyPassword(currentPassword, user.password_hash))) {
