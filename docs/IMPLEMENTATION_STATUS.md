@@ -126,9 +126,11 @@ Run 52534555812 روی commit 4f4ef1645e09abadbc199bf8706ae6b3739af43e با مو
 - اسکریپت‌های deploy مستقیم staging و production حذف شده‌اند؛ build فقط dry-run است.
 - GitHub Actions به SHA ثابت pin شده‌اند و CI شاخه‌های audit/** را نیز بررسی می‌کند.
 
-آخرین اجرای CI روی commit 26add4fa5b637fa3e81fd95398db022cac0a24da با نتیجه success پایان یافت:
+آخرین اجرای CI روی commit 5f5c93afdd27e103179f5dddb7d9817f9483e7ec با نتیجه success پایان یافت (run 52589268636 روی push و run 52589276932 روی PR):
 - 21 فایل تست و 73 آزمون: موفق.
-- D1 محلی با تمام migrationها ساخته شد؛ Worker محلی بالا آمد و health، CSP nonce، sources، auth guards و bootstrap guard با HTTP واقعی محلی موفق شدند.
+- D1 محلی ایزوله با تمام migrationها ساخته شد؛ Worker محلی بالا آمد و health، CSP nonce، sources و auth guards با HTTP واقعی محلی موفق شدند.
+- پنج تلاش ناموفق bootstrap با D1 واقعی محلی، سپس پاسخ 429 در تلاش ششم تأیید شد.
+- پنج تلاش ناموفق login با D1 واقعی محلی، سپس پاسخ 429 برای IP-wide rate limit در تلاش ششم تأیید شد.
 - TypeScript: موفق.
 - npm audit: صفر آسیب‌پذیری high/critical.
 - release safety gate: موفق.
