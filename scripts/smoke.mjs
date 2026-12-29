@@ -2,8 +2,9 @@ import { spawn, spawnSync } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 
 const base = "http://127.0.0.1:8787";
-const migration = spawnSync("npx", ["wrangler", "d1", "migrations", "apply", "azadv2ray-staging-db", "--local", "--config", "wrangler.jsonc"], {
+const migration = spawnSync("npx", ["wrangler", "d1", "migrations", "apply", "azadv2ray-staging-db", "--local", "--force", "--config", "wrangler.jsonc"], {
   encoding: "utf8",
+  timeout: 30_000,
   env: { ...process.env, CI: "1" }
 });
 if (migration.status !== 0) {
