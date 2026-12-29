@@ -2,6 +2,12 @@ import type { SourceDefinition } from "../../types";
 import { extractConfigUris, type ExtractedConfig } from "../config-engine/extract";
 import { listRepositoryDataFiles } from "./github";
 
+export interface DiscoveredFile {
+  sourcePath: string;
+  sourceFileSha: string;
+  sourceFileSize: number;
+  rawUrl: string;
+}
 export interface DiscoveredConfig extends ExtractedConfig {
   sourceId: string;
   sourceRepository: string;
@@ -10,6 +16,10 @@ export interface DiscoveredConfig extends ExtractedConfig {
   sourceFileSize: number;
   rawUrl: string;
   countryCode: string;
+}
+export interface SourceDiscoveryResult {
+  configs: DiscoveredConfig[];
+  files: DiscoveredFile[];
 }
 
 export function countryCodeFromSourcePath(path: string): string {
@@ -30,17 +40,18 @@ export function countryNameFromCode(code: string): string {
 const MAX_FILES_PER_SYNC = 50;
 const MAX_FILE_BYTES = 1_000_000;
 
-export async function discoverConfigsFromSource(
+export async function discoverSourceData(
   source: SourceDefinition,
   token?: string
-): Promise<DiscoveredConfig[]> {
+): Promise<SourceDiscoveryResult> {
   if (!source.enabled || source.licenseStatus !== "approved") {
     throw new Error("Source is disabled or its license is not approved");
   }
   const files = await listRepositoryDataFiles(source.repository, source.branch, token);
-  const discovered: DiscoveredConfig[] = [];
+  const configs: DiscoveredConfig[] = [];
+  const fetchedFiles: DiscoveredFile[] = [];
   for (const file of files.slice(0, MAX_FILES_PER_SYNC)) {
-    if (discovered.length >= 400) break;
+    if (configs.length >= 400) break;
     if (file.size < 1 || file.size > MAX_FILE_BYTES || !file.download_url) continue;
     const url = new URL(file.download_url);
     if (url.protocol !== "https:" || url.hostname !== "raw.githubusercontent.com") {
@@ -56,10 +67,16 @@ export async function discoverConfigsFromSource(
     if (declaredLength > MAX_FILE_BYTES) continue;
     const bytes = await response.arrayBuffer();
     if (bytes.byteLength > MAX_FILE_BYTES) continue;
+    fetchedFiles.push({
+      sourcePath: file.path,
+      sourceFileSha: file.sha,
+      sourceFileSize: bytes.byteLength,
+      rawUrl: file.download_url
+    });
     const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
-    for (const config of extractConfigUris(text, Math.min(500, 400 - discovered.length))) {
-      if (discovered.length >= 400) break;
-      discovered.push({
+    for (const config of extractConfigUris(text, Math.min(500, 400 - configs.length))) {
+      if (configs.length >= 400) break;
+      configs.push({
         ...config,
         sourceId: source.id,
         sourceRepository: source.repository,
@@ -72,6 +89,13 @@ export async function discoverConfigsFromSource(
     }
   }
   const unique = new Map<string, DiscoveredConfig>();
-  for (const item of discovered) if (!unique.has(item.uri)) unique.set(item.uri, item);
-  return [...unique.values()];
+  for (const item of configs) if (!unique.has(item.uri)) unique.set(item.uri, item);
+  return { configs: [...unique.values()], files: fetchedFiles };
+}
+
+export async function discoverConfigsFromSource(
+  source: SourceDefinition,
+  token?: string
+): Promise<DiscoveredConfig[]> {
+  return (await discoverSourceData(source, token)).configs;
 }
