@@ -40,17 +40,34 @@ export function countryNameFromCode(code: string): string {
 const MAX_FILES_PER_SYNC = 50;
 const MAX_FILE_BYTES = 1_000_000;
 
+export interface SourceFileHistory { path: string; last_fetched_at: string | null; }
+
+export function selectFilesForSync<T extends { path: string }>(
+  files: T[],
+  history: SourceFileHistory[],
+  limit = MAX_FILES_PER_SYNC
+): T[] {
+  const fetchedAt = new Map(history.map(item => [item.path, item.last_fetched_at ? Date.parse(item.last_fetched_at) || 0 : 0]));
+  return [...files].sort((a, b) => {
+    const ageA = fetchedAt.get(a.path) ?? 0;
+    const ageB = fetchedAt.get(b.path) ?? 0;
+    return ageA - ageB || a.path.localeCompare(b.path);
+  }).slice(0, limit);
+}
+
 export async function discoverSourceData(
   source: SourceDefinition,
-  token?: string
+  token?: string,
+  history: SourceFileHistory[] = []
 ): Promise<SourceDiscoveryResult> {
   if (!source.enabled || source.licenseStatus !== "approved") {
     throw new Error("Source is disabled or its license is not approved");
   }
   const files = await listRepositoryDataFiles(source.repository, source.branch, token);
+  const selectedFiles = selectFilesForSync(files, history);
   const configs: DiscoveredConfig[] = [];
   const fetchedFiles: DiscoveredFile[] = [];
-  for (const file of files.slice(0, MAX_FILES_PER_SYNC)) {
+  for (const file of selectedFiles) {
     if (configs.length >= 400) break;
     if (file.size < 1 || file.size > MAX_FILE_BYTES || !file.download_url) continue;
     const url = new URL(file.download_url);
