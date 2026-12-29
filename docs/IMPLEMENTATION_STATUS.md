@@ -148,3 +148,19 @@ Run 52534555812 روی commit 4f4ef1645e09abadbc199bf8706ae6b3739af43e با مو
 - مخزن GitHub در حال حاضر public و شاخه‌های مشاهده‌شده بدون branch protection هستند. تصمیم private/public و حفاظت main باید پیش از انتشار نهایی گرفته شود.
 - منابع upstream همچنان غیرفعال‌اند؛ مجوز بازنشر برای هیچ‌یک به‌صورت قابل اتکا تکمیل نشده است.
 - health check واقعی اتصال پروکسی وجود ندارد؛ وضعیت structural review به معنی healthy نیست.
+
+## آزمون تکمیلی نشست معتبر و CSRF - 2026-12-29
+
+در commit `9422f7f6780719527b5268b9eeaf38e0ef16f6fa`، اسکریپت smoke محلی گسترش یافت:
+- bootstrap موفق مالک روی D1 محلی با Secret موقت CI.
+- login واقعی و دریافت cookie نشست `__Host-azadv2ray_session`.
+- GET مسیر هویت با نشست معتبر: 200.
+- POST ساخت کاربر با همان cookie و Origin خارجی: 403 و بدون اجرای عملیات.
+- POST همان مسیر با Origin دقیق خود Worker: 201.
+- تغییر رمز با نشست معتبر، دریافت نشست جدید و تأیید نشست تازه: 200.
+- logout و رد نشست لغوشده در درخواست بعدی: 401.
+- bootstrap ناموفق و login ناموفق همچنان پس از پنج تلاش به 429 می‌رسند.
+- GitHub Actions run `52613163731`: موفق؛ 21 فایل تست، 73 آزمون، typecheck، npm audit با صفر آسیب‌پذیری high/critical، smoke محلی و Wrangler dry-run build.
+- publish-bundle و smoke-staging عمداً skipped شدند؛ Worker زنده تغییر نکرد.
+
+این تست CSRF در محیط محلی معتبر است، اما جایگزین مرورگر واقعی، آزمون مستقل یا تست روی staging نیست.
