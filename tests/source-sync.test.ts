@@ -44,8 +44,13 @@ const discovery: SourceDiscoveryResult = {
   }]
 };
 
-function fakeEnv(options: { source?: typeof sourceRow; syncInsertError?: Error } = {}) {
+function fakeEnv(options: {
+  source?: typeof sourceRow;
+  syncInsertError?: Error;
+  existingFiles?: Array<{ path: string; content_sha: string | null; status: string; last_fetched_at: string | null }>;
+} = {}) {
   const sqlLog: Array<{ sql: string; values: unknown[] }> = [];
+  const existingFiles = options.existingFiles ?? [];
   const batches: string[][] = [];
   const source = options.source ?? sourceRow;
   const DB = {
@@ -61,7 +66,7 @@ function fakeEnv(options: { source?: typeof sourceRow; syncInsertError?: Error }
         },
         async all() {
           sqlLog.push({ sql, values: this.values });
-          if (sql.includes("SELECT path, content_sha, status, last_fetched_at FROM source_files")) return { results: [] };
+          if (sql.includes("SELECT path, content_sha, status, last_fetched_at FROM source_files")) return { results: existingFiles };
           if (sql.includes("SELECT id, path FROM source_files")) return { results: [{ id: "sf-1", path: file.sourcePath }] };
           return { results: [] };
         },
@@ -116,6 +121,24 @@ describe("approved source synchronization", () => {
     expect(result).toMatchObject({ discovered: 0, filesFetched: 0, filesFailed: 1, status: "partial" });
     expect(batches.flat().some(sql => sql.includes("status = 'error'"))).toBe(true);
     expect(sqlLog.some(item => item.sql.includes("status = ?") && item.sql.includes("error_count = ?"))).toBe(true);
+  });
+
+  it("expires configs from a source file when its upstream SHA changes", async () => {
+    const { env, batches } = fakeEnv({
+      existingFiles: [{ path: file.sourcePath, content_sha: "old-sha", status: "fetched", last_fetched_at: "2026-12-28T00:00:00.000Z" }]
+    });
+    await syncApprovedSource(env, "proxy-atlas");
+    expect(batches.flat().some(sql => sql.includes("UPDATE configs SET status = 'expired'"))).toBe(true);
+  });
+
+  it("expires configs when their source file disappears from the upstream tree", async () => {
+    discoverMock.mockResolvedValue({ ...discovery, inventory: [], files: [], configs: [] });
+    const { env, batches } = fakeEnv({
+      existingFiles: [{ path: file.sourcePath, content_sha: file.sourceFileSha, status: "fetched", last_fetched_at: "2026-12-28T00:00:00.000Z" }]
+    });
+    await syncApprovedSource(env, "proxy-atlas");
+    expect(batches.flat().some(sql => sql.includes("UPDATE configs SET status = 'expired'"))).toBe(true);
+    expect(batches.flat().some(sql => sql.includes("status = 'missing'"))).toBe(true);
   });
 
   it("fails closed when another sync is already running", async () => {
