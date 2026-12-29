@@ -12,7 +12,7 @@
 - منبع bundle: commit `94d44aee177fada0633e6007293f7500b801e377`، tag: `source-94d44ae`
 - Bindingها: `APP_ENV=staging`، `PUBLIC_APP_NAME=AZADV2RAY STAGING`، و فقط D1 آزمایشی `azadv2ray-staging-db`.
 - Observability فعال است. هیچ Secret روی Worker staging تعریف نشده؛ bootstrap مدیر هنوز قابل انجام نیست.
-- GitHub Actions run `52529566892` پیش از deploy نسخه 11، quality و smoke و انتشار artifact را موفق گذراند. smoke پس از deploy نسخه 11 در run `52529688436` در انتظار تکمیل است.
+- GitHub Actions run `52529566892` quality و smoke و انتشار artifact را موفق گذراند. پس از deploy نسخه 11، HTTP smoke test در run `52529688436` نیز با موفقیت کامل شد.
 - Worker تولیدی منتشر نشده است. هیچ تغییری روی `main` انجام نشده است.
 - مخزن GitHub همچنان public است؛ خصوصی‌سازی تا پایان ممیزی و پیش از انتشار نهایی به تعویق افتاده است.
 
@@ -45,7 +45,7 @@
 
 ## آخرین آزمون‌های موفق
 
-GitHub Actions run `52529566892`:
+GitHub Actions run `52529860224` (latest docs-only change):
 
 - 18 فایل تست
 - 63 آزمون موفق
