@@ -94,7 +94,8 @@ jobs:
           test "$code" = "404"
           code=$(curl --silent --output /tmp/login-response --write-out '%{http_code}' -X POST --data '{"email":"ci@example.invalid","password":"invalid"}' https://azadv2ray-staging.tir140412.workers.dev/api/v1/auth/login)
           test "$code" = "415"
-          code=$(head -c 5000 /dev/zero | tr '\\0' 'x' | curl --silent --output /tmp/oversized-response --write-out '%{http_code}' -X POST -H 'content-type: application/json' --data-binary @- https://azadv2ray-staging.tir140412.workers.dev/api/v1/auth/login)
+          body=$(printf '%05000d' 0)
+          code=$(curl --silent --output /tmp/oversized-response --write-out '%{http_code}' -X POST -H 'content-type: application/json' --data "$body" https://azadv2ray-staging.tir140412.workers.dev/api/v1/auth/login)
           test "$code" = "413"
           code=$(curl --silent --output /tmp/config-review-response --write-out '%{http_code}' -X POST -H 'content-type: application/json' --data '{"status":"quarantined"}' https://azadv2ray-staging.tir140412.workers.dev/api/v1/admin/configs/00000000-0000-4000-8000-000000000000/status)
           test "$code" = "401"
