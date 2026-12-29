@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS source_sync_history (
 CREATE TABLE IF NOT EXISTS countries (
   code TEXT PRIMARY KEY,
   name TEXT NOT NULL,
-  enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0,1)),
+  enabled INTEGER NOT NULL DEFAULT 0 CHECK (enabled IN (0,1)),
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -165,4 +165,4 @@ CREATE TABLE IF NOT EXISTS system_metrics (
 );
 CREATE INDEX IF NOT EXISTS idx_system_metrics_name_time ON system_metrics(metric_name, recorded_at);
 
-INSERT OR IGNORE INTO countries(code, name) VALUES ('ZZ', 'نامشخص');
+INSERT OR IGNORE INTO countries(code, name, enabled) VALUES ('ZZ', 'نامشخص', 0);
