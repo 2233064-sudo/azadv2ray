@@ -8,6 +8,13 @@ describe("parseConfigUri", () => {
     expect(result.protocol).toBe("vless");
     expect(result.port).toBe(443);
   });
+  it("accepts SOCKS4, SOCKS5 and SOCKS5H endpoints without optional credentials", () => {
+    for (const scheme of ["socks4", "socks5", "socks5h"]) {
+      const result = parseConfigUri(`${scheme}://127.0.0.1:1080`);
+      expect(result.protocol).toBe(scheme);
+      expect(result.port).toBe(1080);
+    }
+  });
   it("rejects malformed and oversized input", () => {
     expect(() => parseConfigUri("not-a-uri")).toThrow();
     expect(() => parseConfigUri("vless://" + "x".repeat(8200))).toThrow("URI length outside allowed bounds");
