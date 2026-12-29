@@ -23,7 +23,7 @@
 
 1. **استقرار اصلاحات:** تغییرات بالا فقط در شاخه ممیزی‌اند. Worker زنده staging همچنان نسخه 17 است و هنوز nonce CSP یا bootstrap rate limit جدید را اجرا نمی‌کند.
 2. **تست مرورگر واقعی:** اجرای UI با CSP nonce در مرورگر واقعی، بررسی console، فرم‌ها، fetch و سازگاری موبایل هنوز انجام نشده است.
-3. **CSRF با نشست معتبر:** تست‌های فعلی Origin guard را بررسی می‌کنند؛ تست end-to-end با cookie نشست معتبر و درخواست‌های same-origin/cross-origin لازم است.
+3. **CSRF با نشست معتبر:** آزمون یکپارچه روی Worker و D1 محلی انجام شد: درخواست cross-origin با cookie معتبر 403 گرفت، درخواست same-origin همان نشست عملیات مجاز را با 201 انجام داد. این تست، دفاع Origin را در محیط محلی اثبات می‌کند؛ بررسی مرورگر واقعی و استقرار staging همچنان باقی است.
 4. **Penetration test:** آزمون مستقل XSS، CSRF، SSRF، کنترل دسترسی، brute-force، abuse و rate-limit لازم است.
 5. **Bootstrap واقعی:** Secret تنظیم نشده و حساب owner ساخته نشده است. تا استقرار نسخه بازبینی‌شده و آزمون زنده، Secret تنظیم نشود.
 6. **Log redaction و retention:** سیاست نگهداری و حذف logها، redaction داده حساس و پایش خطاها باید نهایی شود.
@@ -38,10 +38,11 @@
 
 - CI پایه سورس commit 4f4ef1645e09abadbc199bf8706ae6b3739af43e: run 52534555812 موفق، 68 تست، typecheck، npm audit، build و smoke staging.
 - CI شاخه ممیزی commit 9c3d55e90c2852a4f7cd1986a466bce55cfbf17d: run 52586754632 موفق، 73 تست در 21 فایل، typecheck، npm audit، release safety gate و dry-run build.
+- CI commit `9422f7f6780719527b5268b9eeaf38e0ef16f6fa`: run `52613163731` موفق؛ 73 تست، valid-session CSRF (403 cross-origin / 201 same-origin)، bootstrap واقعی محلی، تغییر رمز، ابطال نشست پس از logout، npm audit و dry-run build همگی موفق.
 - CI نهایی run 52589268636 و PR run 52589276932 موفق شدند: 73 تست در 21 فایل، local D1 migrations، HTTP smoke محلی و lockout واقعی bootstrap/login با D1 محلی.
 - در اجرای ممیزی، publish-bundle و smoke-staging عمداً skipped شدند.
 - هیچ Worker deploy، D1 write، migration ابری، secret update یا source activation انجام نشده است.
 
 ## نتیجه
 
-شاخه ممیزی از نظر تست خودکار و build آزمایشی موفق است، اما برای بهره‌برداری عمومی آماده نیست. اولویت بعدی: مرورگر واقعی روی staging، CSRF با نشست معتبر، آزمون امنیتی مستقل، backup/restore drill، تصمیم مجوز منابع، سپس انتشار کنترل‌شده staging با تأیید مالک.
+شاخه ممیزی از نظر تست خودکار و build آزمایشی موفق است، اما برای بهره‌برداری عمومی آماده نیست. اولویت بعدی: مرورگر واقعی روی staging، آزمون امنیتی مستقل، backup/restore drill، تصمیم مجوز منابع، سپس انتشار کنترل‌شده staging با تأیید مالک.
