@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Env } from "../src/types";
-import { setConfigReviewDisposition } from "../src/modules/config-engine/admin";
+import { setConfigReviewDisposition, setCountryEnabled } from "../src/modules/config-engine/admin";
 
 function fakeEnv(currentStatus: string) {
   const statements: Array<{ sql: string; values: unknown[] }> = [];
@@ -31,5 +31,25 @@ describe("config review disposition", () => {
     const { env, statements } = fakeEnv("expired");
     await expect(setConfigReviewDisposition(env, "config-1", "invalid", "admin-1")).rejects.toThrow("Expired configs cannot be reactivated or reviewed");
     expect(statements).toHaveLength(1);
+  });
+});
+
+describe("country administration audit", () => {
+  it("records which administrator enabled a country", async () => {
+    const statements: Array<{ sql: string; values: unknown[] }> = [];
+    const DB = {
+      prepare(sql: string) {
+        const statement = {
+          sql,
+          values: [] as unknown[],
+          bind(...values: unknown[]) { this.values = values; return this; },
+          async run() { statements.push({ sql, values: this.values }); return { meta: { changes: 1 } }; }
+        };
+        return statement;
+      }
+    };
+    await setCountryEnabled({ DB } as unknown as Env, "US", true, "owner-1");
+    expect(statements.some(item => item.sql.includes("UPDATE countries SET enabled"))).toBe(true);
+    expect(statements.some(item => item.sql.includes("country.enabled") && item.values[1] === "owner-1")).toBe(true);
   });
 });
