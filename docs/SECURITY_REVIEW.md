@@ -38,7 +38,7 @@
 
 - CI پایه سورس commit 4f4ef1645e09abadbc199bf8706ae6b3739af43e: run 52534555812 موفق، 68 تست، typecheck، npm audit، build و smoke staging.
 - CI شاخه ممیزی commit 9c3d55e90c2852a4f7cd1986a466bce55cfbf17d: run 52586754632 موفق، 73 تست در 21 فایل، typecheck، npm audit، release safety gate و dry-run build.
-- CI نهایی run 52587736451، 73 تست در 21 فایل، local D1 migrations و HTTP smoke محلی را نیز با موفقیت اجرا کرد.
+- CI نهایی run 52589268636 و PR run 52589276932 موفق شدند: 73 تست در 21 فایل، local D1 migrations، HTTP smoke محلی و lockout واقعی bootstrap/login با D1 محلی.
 - در اجرای ممیزی، publish-bundle و smoke-staging عمداً skipped شدند.
 - هیچ Worker deploy، D1 write، migration ابری، secret update یا source activation انجام نشده است.
 
