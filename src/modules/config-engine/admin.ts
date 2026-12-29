@@ -50,11 +50,14 @@ export async function listCountryStats(env: Env): Promise<Array<{
   return result.results as Array<{ code: string; name: string; enabled: number; config_count: number }>;
 }
 
-export async function setCountryEnabled(env: Env, code: string, enabled: boolean): Promise<void> {
+export async function setCountryEnabled(env: Env, code: string, enabled: boolean, actorId: string): Promise<void> {
   if (!/^[A-Z]{2}$/.test(code)) throw new Error("Invalid country code");
   const result = await env.DB.prepare("UPDATE countries SET enabled = ?, updated_at = CURRENT_TIMESTAMP WHERE code = ?")
     .bind(enabled ? 1 : 0, code).run();
   if ((result.meta.changes ?? 0) === 0) throw new Error("Country not found");
+  await env.DB.prepare(
+    "INSERT INTO audit_logs (id, actor_user_id, action, target_type, target_id, metadata_json) VALUES (?, ?, ?, 'country', ?, ?)"
+  ).bind(crypto.randomUUID(), actorId, enabled ? "country.enabled" : "country.disabled", code, JSON.stringify({ enabled })).run();
 }
 
 export async function setConfigReviewDisposition(
