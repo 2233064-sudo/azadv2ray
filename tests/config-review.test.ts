@@ -24,7 +24,7 @@ describe("config review disposition", () => {
     const { env, statements } = fakeEnv("review");
     await setConfigReviewDisposition(env, "config-1", "quarantined", "admin-1");
     expect(statements.some(item => item.sql.includes("UPDATE configs SET status = ?") && item.values[0] === "quarantined")).toBe(true);
-    expect(statements.some(item => item.sql.includes("config.review_disposition") && String(item.values[4]).includes("quarantined"))).toBe(true);
+    expect(statements.some(item => item.sql.includes("config.review_disposition") && String(item.values[3]).includes("quarantined"))).toBe(true);
   });
 
   it("does not allow an expired config to be reactivated through review", async () => {
