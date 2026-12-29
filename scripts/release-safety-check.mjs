@@ -38,7 +38,8 @@ function walk(directory) {
 }
 for (const file of walk(new URL("src/", root))) {
   const code = readFileSync(file, "utf8");
-  assert.doesNotMatch(code, /\\.innerHTML\\b|\\.insertAdjacentHTML\\s*\\(|\\.outerHTML\\s*=|document\\.write\\s*\\(|\\beval\\s*\\(|new\\s+Function\\s*\\(/, "unsafe HTML/eval sink found in " + file.pathname);
+  const unsafeSinks = [".innerHTML", ".insertAdjacentHTML", ".outerHTML", "document.write(", "eval(", "new Function("];
+  assert.ok(!unsafeSinks.some(sink => code.includes(sink)), "unsafe HTML/eval sink found in " + file.pathname);
 }
 assert.ok(githubSource.includes("const ALLOWED_REPOS = new Set("), "GitHub source repositories must remain allowlisted");
 assert.ok(discovery.includes('url.hostname !== "raw.githubusercontent.com"'), "source downloads must use the fixed raw GitHub host");
