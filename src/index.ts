@@ -183,7 +183,7 @@ export default {
       try { await env.DB.prepare("SELECT 1 AS ok").first(); db = "connected"; } catch { /* fail closed */ }
       return json({ app: "AZADV2RAY", environment: env.APP_ENV, status: db === "connected" ? "ok" : "degraded", database: db, timestamp: new Date().toISOString() }, db === "connected" ? 200 : 503);
     }
-    const subscriptionMatch = /^\\/sub\\/([A-Za-z0-9_-]{40,128})$/.exec(url.pathname);
+    const subscriptionMatch = /^\/sub\/([A-Za-z0-9_-]{40,128})$/.exec(url.pathname);
     if (request.method === "GET" && subscriptionMatch) {
       const rendered = await renderSubscription(env, subscriptionMatch[1] ?? "");
       if (!rendered) return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
@@ -335,7 +335,7 @@ export default {
           return json({ error: error instanceof Error ? error.message : "user_create_failed" }, 400);
         }
       }
-      const userStatusMatch = /^\\/api\\/v1\\/admin\\/users\\/([a-f0-9-]+)\\/status$/.exec(url.pathname);
+      const userStatusMatch = /^\/api\/v1\/admin\/users\/([a-f0-9-]+)\/status$/.exec(url.pathname);
       if (request.method === "POST" && userStatusMatch) {
         let body: Record<string, unknown>;
         try { body = JSON.parse(await request.text()) as Record<string, unknown>; }
@@ -366,7 +366,7 @@ export default {
           return json({ error: error instanceof Error ? error.message : "subscription_issue_failed" }, 400);
         }
       }
-      const revokeSubscriptionMatch = /^\\/api\\/v1\\/admin\\/subscriptions\\/([a-f0-9-]+)\\/revoke$/.exec(url.pathname);
+      const revokeSubscriptionMatch = /^\/api\/v1\/admin\/subscriptions\/([a-f0-9-]+)\/revoke$/.exec(url.pathname);
       if (request.method === "POST" && revokeSubscriptionMatch) {
         try {
           await revokeSubscription(env, revokeSubscriptionMatch[1] ?? "", actor.id);
