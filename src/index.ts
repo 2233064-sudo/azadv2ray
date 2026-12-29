@@ -291,9 +291,16 @@ export default {
     const subscriptionMatch = /^\/sub\/([A-Za-z0-9_-]{40,128})$/.exec(url.pathname);
     if (request.method === "GET" && subscriptionMatch) {
       const rendered = await renderSubscription(env, subscriptionMatch[1] ?? "");
-      if (!rendered) return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
-      if (!rendered.body) return new Response("", { status: 503, headers: { "cache-control": "no-store", "retry-after": "60" } });
-      return new Response(rendered.body, { headers: { "content-type": rendered.contentType, "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+      const privateHeaders = {
+        "cache-control": "no-store, private, max-age=0",
+        "pragma": "no-cache",
+        "referrer-policy": "no-referrer",
+        "x-content-type-options": "nosniff",
+        "x-robots-tag": "noindex, nofollow, noarchive"
+      };
+      if (!rendered) return new Response("Not found", { status: 404, headers: privateHeaders });
+      if (!rendered.body) return new Response("", { status: 503, headers: { ...privateHeaders, "retry-after": "60" } });
+      return new Response(rendered.body, { headers: { ...privateHeaders, "content-type": rendered.contentType } });
     }
     if (request.method === "GET" && url.pathname === "/api/v1/sources") {
       const sources = await listManagedSources(env);
