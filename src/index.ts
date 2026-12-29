@@ -1,6 +1,6 @@
 import type { Env } from "./types";
 import { bootstrapOwner } from "./modules/users/bootstrap";
-import { listManagedSources, approveSourceLicense, setSourceEnabled, publicSourceSummary } from "./modules/config-sources/admin";
+import { listManagedSources, approveSourceLicense, setSourceEnabled, publicSourceSummary, listSourceFiles, normalizeFilePagination } from "./modules/config-sources/admin";
 import { syncApprovedSource } from "./modules/config-sources/sync";
 import { getAdminOverview, listConfigReview, listCountryStats, setCountryEnabled } from "./modules/config-engine/admin";
 import { login, currentUser, logout, changeOwnPassword, sessionCookie, clearSessionCookie, readSessionCookie } from "./modules/users/auth";
@@ -470,6 +470,17 @@ export default {
       }
       if (request.method === "GET" && url.pathname === "/api/v1/admin/sources") {
         return json({ sources: await listManagedSources(env) });
+      }
+      const sourceFilesMatch = /^\/api\/v1\/admin\/sources\/([a-z0-9-]+)\/files$/.exec(url.pathname);
+      if (request.method === "GET" && sourceFilesMatch) {
+        try {
+          const page = normalizeFilePagination(url.searchParams.get("limit"), url.searchParams.get("offset"));
+          const result = await listSourceFiles(env, sourceFilesMatch[1] ?? "", page.limit, page.offset);
+          return json({ ...result, ...page });
+        } catch (error) {
+          const message = error instanceof Error ? error.message : "source_files_failed";
+          return json({ error: message }, message === "Source not found" ? 404 : 400);
+        }
       }
       const licenseMatch = /^\/api\/v1\/admin\/sources\/([a-z0-9-]+)\/license$/.exec(url.pathname);
       if (request.method === "POST" && licenseMatch) {
