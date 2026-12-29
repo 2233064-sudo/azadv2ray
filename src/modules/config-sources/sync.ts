@@ -64,8 +64,16 @@ export async function syncApprovedSource(env: Env, sourceId: string): Promise<Sy
     const inventoryStatements: D1PreparedStatement[] = [];
     const countries = new Map<string, string>();
 
+    const previousByPath = new Map(existing.results.map(file => [file.path, file]));
     for (const file of discovery.inventory) {
       const fileId = "sf_" + await sha256(sourceId + "|" + file.sourcePath);
+      const previous = previousByPath.get(file.sourcePath);
+      if (previous && previous.content_sha !== file.sourceFileSha) {
+        // A changed upstream file invalidates every config derived from its old contents.
+        inventoryStatements.push(env.DB.prepare(
+          "UPDATE configs SET status = 'expired', updated_at = CURRENT_TIMESTAMP WHERE source_file_id = ? AND status IN ('review','healthy')"
+        ).bind(fileId));
+      }
       inventoryStatements.push(env.DB.prepare(`
         INSERT INTO source_files (id, source_id, path, raw_url, content_sha, size_bytes, status)
         VALUES (?, ?, ?, ?, ?, ?, 'discovered')
@@ -91,6 +99,9 @@ export async function syncApprovedSource(env: Env, sourceId: string): Promise<Sy
     }
     for (const file of existing.results) {
       if (!currentPaths.has(file.path)) {
+        inventoryStatements.push(env.DB.prepare(
+          "UPDATE configs SET status = 'expired', updated_at = CURRENT_TIMESTAMP WHERE source_file_id = (SELECT id FROM source_files WHERE source_id = ? AND path = ?) AND status IN ('review','healthy')"
+        ).bind(sourceId, file.path));
         inventoryStatements.push(env.DB.prepare(
           "UPDATE source_files SET status = 'missing', last_fetched_at = NULL WHERE source_id = ? AND path = ?"
         ).bind(sourceId, file.path));
