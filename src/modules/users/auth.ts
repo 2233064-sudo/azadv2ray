@@ -88,16 +88,19 @@ export async function logout(env: Env, token: string): Promise<void> {
   return revokeSession(env, token);
 }
 
+const SESSION_COOKIE_NAME = "__Host-azadv2ray_session";
+
 export function sessionCookie(token: string, maxAge = 43200): string {
-  return `azadv2ray_session=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${maxAge}`;
+  return `${SESSION_COOKIE_NAME}=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${maxAge}`;
 }
 
 export function clearSessionCookie(): string {
-  return "azadv2ray_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0";
+  return `${SESSION_COOKIE_NAME}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`;
 }
 
 export function readSessionCookie(request: Request): string {
   const cookie = request.headers.get("cookie") ?? "";
-  const pair = cookie.split(";").map(value => value.trim()).find(value => value.startsWith("azadv2ray_session="));
-  return pair?.slice("azadv2ray_session=".length) ?? "";
+  const prefix = `${SESSION_COOKIE_NAME}=`;
+  const pair = cookie.split(";").map(value => value.trim()).find(value => value.startsWith(prefix));
+  return pair?.slice(prefix.length) ?? "";
 }
