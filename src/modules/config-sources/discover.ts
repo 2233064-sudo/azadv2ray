@@ -95,7 +95,7 @@ async function readLimitedBody(response: Response, maxBytes: number): Promise<Ui
       total += value.byteLength;
       if (total > maxBytes) {
         await reader.cancel("response exceeds configured size limit");
-        throw new Error("حجم واقعی فایل بیش از حد مجاز است.");
+        throw new Error("حجم واقعی فایل از سقف ۱ مگابایت بیشتر است.");
       }
       chunks.push(value);
     }
