@@ -106,15 +106,15 @@
 
 از روی توابع parser و extraction موجود در bundle، فایل آزمایشی مستقل `recovery/parser-reference.mjs` و مجموعه تست `tests/parser.test.mjs` ساخته شد. این کد صرفاً مرجع تست است و به Worker متصل نشده است. پوشش شامل VLESS، Trojan، VMess، Shadowsocks، SOCKS/HTTP/HTTPS، ورودی نامعتبر، حذف تکرار، محدودیت تعداد خروجی و سقف 1MB است.
 
-این بازسازی جایگزین سورس اصلی نیست. نتیجه CI پس از اجرای تست‌های جدید باید جداگانه ثبت شود.
+این بازسازی جایگزین سورس اصلی نیست. نتیجه اجرای 12 تست مرجع در CI ثبت شده است؛ تست‌ها هنوز معادل تست سورس اصلی بازیابی‌نشده نیستند.
 ## تثبیت build و آزمون‌های امنیتی محلی - 2026-12-29
 
 - نسخه مستقیم Wrangler به `4.177.0` تثبیت شد و نسخه Node در CI روی `22.19.0` قرار گرفت.
 - `package-lock.json` با npm lockfile v3 تولید و در شاخه ممیزی commit شد؛ CI اکنون از `npm ci` استفاده می‌کند. workflow موقت ساخت lockfile حذف شد و مجوز workflow اصلی به `contents: read` بازگشت.
 - CI نسخه واقعی Wrangler را `4.177.0` گزارش کرد؛ `npm ci` موفق بود و `npm audit --audit-level=high` صفر آسیب‌پذیری گزارش کرد.
-- 7 تست واحد parser/extraction مستقل با موفقیت اجرا شدند.
+- 12 تست واحد parser/extraction و source discovery مرجع با موفقیت اجرا شدند.
 - smoke test محلی گسترش یافت: دسترسی بدون احراز هویت به `/api/v1/auth/me` و `/api/v1/admin/overview` باید 401 بدهد؛ bootstrap بدون Secret باید 401 بدهد؛ POST دارای کوکی نشست مصنوعی و بدون Origin باید 403 بدهد. همه این آزمون‌ها موفق شدند.
-- آخرین اجرای کامل CI این تغییرات: https://github.com/2233064-sudo/azadv2ray/actions/runs/52580601928
+- اجرای کامل CI با npm ci، 12 تست واحد، کنترل‌های امنیتی و smoke test محلی: https://github.com/2233064-sudo/azadv2ray/actions/runs/52581054021
 
 ### بررسی عدم تغییر محیط ابری
 
