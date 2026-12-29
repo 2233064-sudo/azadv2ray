@@ -5,7 +5,8 @@
 - [x] CI پایه سورس: 68 آزمون، typecheck، npm audit، build و smoke staging موفق.
 - [x] CSP nonce به‌جای unsafe-inline.
 - [x] محدودسازی bootstrap پس از پنج تلاش ناموفق در 15 دقیقه.
-- [x] تست‌های جدید CSP و bootstrap؛ مجموع 71 آزمون موفق.
+- [x] محدودیت login مستقل برای IP و IP+ایمیل.
+- [x] تست‌های جدید CSP، bootstrap و login rate limiting؛ مجموع 73 آزمون موفق.
 - [x] ایزوله‌سازی پیکربندی پیش‌فرض Wrangler از D1 production.
 - [x] حذف اسکریپت‌های deploy مستقیم تا زمان تأیید انتشار.
 - [x] GitHub Actions در workflow ممیزی به SHA ثابت pin شده‌اند.
