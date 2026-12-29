@@ -1,0 +1,30 @@
+name = "azadv2ray"
+main = "src/index.ts"
+compatibility_date = "2026-12-29"
+workers_dev = true
+
+[vars]
+APP_ENV = "development"
+PUBLIC_APP_NAME = "AZADV2RAY"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "azadv2ray-db"
+database_id = "REPLACE_AFTER_DATABASE_CREATION"
+migrations_dir = "migrations"
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[env.staging]
+name = "azadv2ray-staging"
+vars = { APP_ENV = "staging", PUBLIC_APP_NAME = "AZADV2RAY STAGING" }
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "azadv2ray-staging-db"
+database_id = "REPLACE_AFTER_STAGING_DATABASE_CREATION"
+migrations_dir = "migrations"
+
+[env.staging.triggers]
+crons = []
