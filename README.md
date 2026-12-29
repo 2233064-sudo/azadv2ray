@@ -74,6 +74,7 @@ npx wrangler dev --env staging
 ## مستندات
 
 - [معماری](docs/ARCHITECTURE.md)
+- [راهنمای راه‌اندازی مدیر (فارسی)](docs/SETUP_FA.md)
 - [پشتیبان‌گیری و بازیابی D1](docs/RECOVERY.md)
 - [فهرست منابع](docs/SOURCE_INVENTORY.md)
 - [مجوزها](docs/LICENSING.md)
