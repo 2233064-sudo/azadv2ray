@@ -4,6 +4,7 @@ import { listManagedSources, approveSourceLicense, setSourceEnabled, publicSourc
 import { syncApprovedSource } from "./modules/config-sources/sync";
 import { getAdminOverview, listConfigReview, listCountryStats, setCountryEnabled } from "./modules/config-engine/admin";
 import { login, currentUser, logout, changeOwnPassword, sessionCookie, clearSessionCookie, readSessionCookie } from "./modules/users/auth";
+import { isSameOriginRequest } from "./security/origin";
 import { listManagedUsers, createManagedUser, setManagedUserStatus } from "./modules/users/admin";
 import { issueSubscription, revokeSubscription, renderSubscription, listSubscriptions, type SubscriptionFormat } from "./modules/subscriptions/service";
 
@@ -289,6 +290,10 @@ showSession();
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    // SameSite cookies are defense-in-depth; explicitly reject cross-origin state changes too.
+    if (request.method === "POST" && readSessionCookie(request) && !isSameOriginRequest(request)) {
+      return json({ error: "same_origin_required" }, 403);
+    }
     if (request.method === "GET" && url.pathname === "/") return html();
     if (request.method === "GET" && url.pathname === "/api/v1/health") {
       let db = "unavailable";
