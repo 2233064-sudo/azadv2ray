@@ -19,7 +19,7 @@ child.stdout.on("data", chunk => { logs += chunk.toString(); });
 child.stderr.on("data", chunk => { logs += chunk.toString(); });
 
 async function request(path) {
-  return fetch(base + path, { redirect: "manual" });
+  return fetch(base + path, { redirect: "manual", signal: AbortSignal.timeout(3000) });
 }
 
 try {
