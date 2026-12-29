@@ -1,6 +1,6 @@
 import type { Env } from "../../types";
 import { sha256 } from "../config-engine/parse";
-import { verifyPassword } from "../../security/password";
+import { verifyPassword, hashPassword } from "../../security/password";
 import { createSession, getSessionUser, revokeSession, type SessionUser } from "../../security/session";
 
 interface UserRow {
@@ -57,7 +57,26 @@ export async function login(
   }
 
   await env.DB.prepare("DELETE FROM auth_rate_limits WHERE key_hash = ?").bind(rateKey).run();
+  await env.DB.prepare("UPDATE users SET last_active_at = ? WHERE id = ?").bind(new Date().toISOString(), user.id).run();
   return createSession(env, user.id);
+}
+
+export async function changeOwnPassword(
+  env: Env,
+  userId: string,
+  currentPassword: string,
+  newPassword: string
+): Promise<{ token: string; expiresAt: string }> {
+  const user = await env.DB.prepare("SELECT password_hash FROM users WHERE id = ? LIMIT 1")
+    .bind(userId).first<{ password_hash: string | null }>();
+  if (!user?.password_hash || !(await verifyPassword(currentPassword, user.password_hash))) {
+    throw new Error("Current password is incorrect");
+  }
+  const nextHash = await hashPassword(newPassword);
+  await env.DB.prepare("UPDATE users SET password_hash = ? WHERE id = ?").bind(nextHash, userId).run();
+  await env.DB.prepare("UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL")
+    .bind(new Date().toISOString(), userId).run();
+  return createSession(env, userId);
 }
 
 export async function currentUser(env: Env, token: string): Promise<SessionUser | null> {
