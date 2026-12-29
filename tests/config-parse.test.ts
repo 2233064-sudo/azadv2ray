@@ -18,6 +18,9 @@ describe("parseConfigUri", () => {
     expect(result.host).toBe("vmess.example");
     expect(result.port).toBe(8443);
   });
+  it("rejects Shadowsocks URIs without credentials", () => {
+    expect(() => parseConfigUri("ss://@example.com:8388")).toThrow("Invalid Shadowsocks credentials");
+  });
   it("rejects malformed VMess payloads", () => {
     expect(() => parseConfigUri("vmess://not-base64-json")).toThrow();
   });
