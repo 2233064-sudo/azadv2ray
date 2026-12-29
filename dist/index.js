@@ -270,6 +270,14 @@ async function listRepositoryDataFiles(repo, branch = "main", token) {
 __name(listRepositoryDataFiles, "listRepositoryDataFiles");
 
 // src/modules/config-sources/discover.ts
+function countryCodeFromSourcePath(path) {
+  const match = /^results\/countries\/([A-Z]{2})\//.exec(path) ?? /^(?:proxy|proxy_vip)\/([A-Z]{2})\.txt$/.exec(path);
+  const code = match?.[1];
+  if (!code) return "ZZ";
+  const name = new Intl.DisplayNames(["fa"], { type: "region" }).of(code);
+  return name && name !== code ? code : "ZZ";
+}
+__name(countryCodeFromSourcePath, "countryCodeFromSourcePath");
 var MAX_FILES_PER_SYNC = 50;
 var MAX_FILE_BYTES = 1e6;
 async function discoverConfigsFromSource(source, token) {
@@ -302,7 +310,11 @@ async function discoverConfigsFromSource(source, token) {
         ...config,
         sourceId: source.id,
         sourceRepository: source.repository,
-        sourcePath: file.path
+        sourcePath: file.path,
+        sourceFileSha: file.sha,
+        sourceFileSize: bytes.byteLength,
+        rawUrl: file.download_url,
+        countryCode: countryCodeFromSourcePath(file.path)
       });
     }
   }
