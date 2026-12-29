@@ -28,6 +28,7 @@
 - [ ] backup/restore و آزمون بازیابی.
 - [ ] تست زنده HTTPS روی Worker و بررسی پنل در مرورگر واقعی.
 - [ ] ایجاد Worker Production و D1 Production مستقل.
+- [x] pin کردن GitHub Actions به commit SHA تأییدشده و بررسی به‌روزرسانی‌ها با Dependabot.
 - [ ] طرح rollback و تأیید صریح صاحب سامانه پیش از انتشار.
 
 ## معیار تحویل
