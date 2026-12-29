@@ -19,7 +19,7 @@ function fakeEnv(first: unknown = { ok: 1 }, shouldThrow = false): Env {
 
 async function call(path: string, options: RequestInit = {}, env = fakeEnv()): Promise<Response> {
   const request = new Request("https://panel.example" + path, options);
-  return worker.fetch!(request, env, {} as ExecutionContext);
+  return worker.fetch!(request, env);
 }
 
 describe("Worker HTTP boundary", () => {
