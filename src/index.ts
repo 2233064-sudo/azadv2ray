@@ -2,7 +2,7 @@ import type { Env } from "./types";
 import { bootstrapOwner } from "./modules/users/bootstrap";
 import { listManagedSources, approveSourceLicense, setSourceEnabled, publicSourceSummary, listSourceFiles, normalizeFilePagination } from "./modules/config-sources/admin";
 import { syncApprovedSource } from "./modules/config-sources/sync";
-import { getAdminOverview, listConfigReview, listCountryStats, setCountryEnabled } from "./modules/config-engine/admin";
+import { getAdminOverview, listConfigReview, listCountryStats, setCountryEnabled, setConfigReviewDisposition } from "./modules/config-engine/admin";
 import { login, currentUser, logout, changeOwnPassword, sessionCookie, clearSessionCookie, readSessionCookie } from "./modules/users/auth";
 import { isSameOriginRequest } from "./security/origin";
 import { readJsonObject, RequestBodyError } from "./security/request-body";
@@ -396,6 +396,21 @@ export default {
           return json({ configs: await listConfigReview(env, url.searchParams.get("status")) });
         } catch (error) {
           return json({ error: error instanceof Error ? error.message : "invalid_filter" }, 400);
+        }
+      }
+      const configDispositionMatch = /^\\/api\\/v1\\/admin\\/configs\\/([a-f0-9-]+)\\/status$/.exec(url.pathname);
+      if (request.method === "POST" && configDispositionMatch) {
+        let body: Record<string, unknown>;
+        try { body = await readJsonObject(request, 2048); }
+        catch (error) { return bodyFailure(error); }
+        if (body.status !== "invalid" && body.status !== "quarantined") {
+          return json({ error: "review_status_must_be_invalid_or_quarantined" }, 400);
+        }
+        try {
+          await setConfigReviewDisposition(env, configDispositionMatch[1] ?? "", body.status, actor.id);
+          return json({ ok: true, status: body.status });
+        } catch (error) {
+          return json({ error: error instanceof Error ? error.message : "config_review_failed" }, 409);
         }
       }
       if (request.method === "GET" && url.pathname === "/api/v1/admin/countries") {
