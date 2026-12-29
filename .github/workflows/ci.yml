@@ -19,12 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22.19.0
-      - run: npm install --no-audit --no-fund
-      - uses: actions/upload-artifact@v4
-        with:
-          name: azadv2ray-generated-lockfile
-          path: package-lock.json
-          if-no-files-found: error
+      - run: npm ci --no-audit --no-fund
       - run: npx wrangler --version
       - run: npm audit --audit-level=high
       - run: npm test
