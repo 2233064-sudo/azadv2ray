@@ -173,8 +173,11 @@ function parseConfigUri(input) {
     if (!payload.includes("@")) {
       const decoded = decodeBase64(payload);
       const separator = decoded.lastIndexOf("@");
-      if (separator < 1) throw new Error("Invalid Shadowsocks payload");
+      if (separator < 1 || !decoded.slice(0, separator).trim()) throw new Error("Invalid Shadowsocks credentials");
       hostPort = decoded.slice(separator + 1);
+    } else {
+      const separator = payload.lastIndexOf("@");
+      if (separator < 1 || !payload.slice(0, separator).trim()) throw new Error("Invalid Shadowsocks credentials");
     }
     let parsed2;
     try {
