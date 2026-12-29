@@ -11,7 +11,7 @@ describe("session cookie helpers", () => {
   });
   it("reads only the named session cookie and clears it on logout", () => {
     const request = new Request("https://example.test/", {
-      headers: { cookie: "theme=dark; azadv2ray_session=abc123; other=value" }
+      headers: { cookie: "theme=dark; __Host-azadv2ray_session=abc123; other=value" }
     });
     expect(readSessionCookie(request)).toBe("abc123");
     expect(clearSessionCookie()).toContain("Max-Age=0");
