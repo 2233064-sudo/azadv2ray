@@ -19,11 +19,14 @@ export async function login(
 ): Promise<{ token: string; expiresAt: string }> {
   const email = emailInput.trim().toLowerCase();
   if (email.length > 254 || password.length > 256 || !email) throw new Error("Invalid credentials");
-  const rateKey = await sha256(clientAddress.slice(0, 128) + "|" + email);
-  const rate = await env.DB.prepare(
+  const rateKeys = [
+    await sha256("login-ip|" + clientAddress.slice(0, 128)),
+    await sha256(clientAddress.slice(0, 128) + "|" + email)
+  ];
+  const rates = await Promise.all(rateKeys.map(rateKey => env.DB.prepare(
     "SELECT blocked_until FROM auth_rate_limits WHERE key_hash = ? LIMIT 1"
-  ).bind(rateKey).first<{ blocked_until: string | null }>();
-  if (rate?.blocked_until && Date.parse(rate.blocked_until) > Date.now()) {
+  ).bind(rateKey).first<{ blocked_until: string | null }>()));
+  if (rates.some(rate => rate?.blocked_until && Date.parse(rate.blocked_until) > Date.now())) {
     throw new Error("Too many attempts. Try again later.");
   }
 
@@ -33,30 +36,34 @@ export async function login(
   const hash = user?.password_hash ?? DUMMY_HASH;
   const passwordValid = await verifyPassword(password, hash);
   if (!user || !passwordValid || user.status !== "active" || !user.password_hash) {
-    await env.DB.prepare(`
-      INSERT INTO auth_rate_limits (key_hash, window_started_at, attempts, blocked_until)
-      VALUES (?, ?, 1, NULL)
-      ON CONFLICT(key_hash) DO UPDATE SET
-        attempts = CASE
-          WHEN julianday(auth_rate_limits.window_started_at) < julianday('now', '-15 minutes') THEN 1
-          ELSE auth_rate_limits.attempts + 1
-        END,
-        window_started_at = CASE
-          WHEN julianday(auth_rate_limits.window_started_at) < julianday('now', '-15 minutes') THEN excluded.window_started_at
-          ELSE auth_rate_limits.window_started_at
-        END,
-        blocked_until = CASE
-          WHEN (CASE
+    for (const rateKey of rateKeys) {
+      await env.DB.prepare(`
+        INSERT INTO auth_rate_limits (key_hash, window_started_at, attempts, blocked_until)
+        VALUES (?, ?, 1, NULL)
+        ON CONFLICT(key_hash) DO UPDATE SET
+          attempts = CASE
             WHEN julianday(auth_rate_limits.window_started_at) < julianday('now', '-15 minutes') THEN 1
             ELSE auth_rate_limits.attempts + 1
-          END) >= 5 THEN datetime('now', '+15 minutes')
-          ELSE auth_rate_limits.blocked_until
-        END
-    `).bind(rateKey, new Date().toISOString()).run();
+          END,
+          window_started_at = CASE
+            WHEN julianday(auth_rate_limits.window_started_at) < julianday('now', '-15 minutes') THEN excluded.window_started_at
+            ELSE auth_rate_limits.window_started_at
+          END,
+          blocked_until = CASE
+            WHEN (CASE
+              WHEN julianday(auth_rate_limits.window_started_at) < julianday('now', '-15 minutes') THEN 1
+              ELSE auth_rate_limits.attempts + 1
+            END) >= 5 THEN datetime('now', '+15 minutes')
+            ELSE auth_rate_limits.blocked_until
+          END
+      `).bind(rateKey, new Date().toISOString()).run();
+    }
     throw new Error("Invalid credentials");
   }
 
-  await env.DB.prepare("DELETE FROM auth_rate_limits WHERE key_hash = ?").bind(rateKey).run();
+  for (const rateKey of rateKeys) {
+    await env.DB.prepare("DELETE FROM auth_rate_limits WHERE key_hash = ?").bind(rateKey).run();
+  }
   await env.DB.prepare("UPDATE users SET last_active_at = ? WHERE id = ?").bind(new Date().toISOString(), user.id).run();
   return createSession(env, user.id);
 }
