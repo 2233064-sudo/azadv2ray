@@ -30,7 +30,7 @@
 - ذخیره کانفیگ‌ها با وضعیت `review`؛ هیچ parse موفقی به معنی اتصال سالم نیست.
 - صدور و لغو Subscription با توکن تصادفی و hash ذخیره‌شده؛ خروجی فقط کانفیگ‌های `healthy` و کشورهای فعال را ارائه می‌دهد.
 - CI: TypeScript، Vitest، Wrangler dry-run، artifact و شاخه ایزوله `build/staging-bundle`؛ API عمومی منابع اکنون از وضعیت واقعی D1 می‌خواند و شواهد مجوز را افشا نمی‌کند.
-- آخرین مجموعه آزمون موفق: 11 فایل تست و 27 آزمون؛ typecheck و Wrangler build موفق. GitHub Actions run `52523871316` هر سه job کیفیت، smoke و انتشار artifact را با موفقیت تمام کرد.
+- آخرین مجموعه آزمون موفق: 11 فایل تست و 27 آزمون؛ typecheck و Wrangler build موفق. پنل اکنون تاریخچه همگام‌سازی را نیز نمایش می‌دهد. GitHub Actions run `52523871316` هر سه job کیفیت، smoke و انتشار artifact را با موفقیت تمام کرد.
 - GitHub Actions یک HTTP smoke test برای صفحه، health/D1، تعداد منابع قابل انتشار از D1، محافظت API مدیر، auth/me بدون نشست، bootstrap با توکن نامعتبر، اشتراک نامعتبر و رد content-type نامعتبر login اجرا کرده است. اجرای run `52523871316` پیش از upload bundle نهایی موفق شد؛ اجرای smoke پس از آخرین upload هنوز در انتظار است.
 
 ## وضعیت منابع
