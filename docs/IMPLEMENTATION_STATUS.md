@@ -8,11 +8,11 @@
 
 - Worker آزمایشی: `azadv2ray-staging`
 - نشانی: https://azadv2ray-staging.tir140412.workers.dev
-- آخرین نسخه Worker: شماره 11، منتشرشده در 2026-12-29 ساعت 13:22:22 UTC
-- منبع bundle: commit `94d44aee177fada0633e6007293f7500b801e377`، tag: `source-94d44ae`
+- آخرین نسخه Worker: شماره 12، منتشرشده در 2026-12-29 ساعت 13:26:14 UTC
+- منبع bundle: commit `47b2106630d052d299796f471afcd5970e402747`، tag: `source-47b2106`
 - Bindingها: `APP_ENV=staging`، `PUBLIC_APP_NAME=AZADV2RAY STAGING`، و فقط D1 آزمایشی `azadv2ray-staging-db`.
 - Observability فعال است. هیچ Secret روی Worker staging تعریف نشده؛ bootstrap مدیر هنوز قابل انجام نیست.
-- GitHub Actions run `52529566892` quality و smoke و انتشار artifact را موفق گذراند. پس از deploy نسخه 11، HTTP smoke test در run `52529688436` نیز با موفقیت کامل شد.
+- GitHub Actions run `52529566892` quality و smoke و انتشار artifact را موفق گذراند. پس از deploy نسخه 11، HTTP smoke test در run `52529688436` موفق شد. آزمون پس از deploy نسخه 12 هنوز باید اجرا شود.
 - Worker تولیدی منتشر نشده است. هیچ تغییری روی `main` انجام نشده است.
 - مخزن GitHub همچنان public است؛ خصوصی‌سازی تا پایان ممیزی و پیش از انتشار نهایی به تعویق افتاده است.
 
@@ -40,21 +40,22 @@
 - استخراج URI، dedup و parser ساختاری VLESS، Trojan، VMess، Shadowsocks، SOCKS4/5/5H و HTTP(S).
 - کشور از مسیرهای مشخص منبع استخراج می‌شود؛ کشورها پیش‌فرض غیرفعال‌اند.
 - کانفیگ‌های کشف‌شده فقط با وضعیت `review` ذخیره می‌شوند. هیچ parse موفقی به معنی اتصال سالم نیست.
+- مدیران می‌توانند کانفیگ‌های صف بررسی را به `quarantined` یا `invalid` منتقل کنند؛ هر تصمیم در audit log ثبت می‌شود و وضعیت `healthy` از این مسیر قابل انتخاب نیست.
 - Subscription با توکن تصادفی و ذخیره hash، قابل لغو و دارای انقضا؛ خروجی فقط کانفیگ‌های healthy از منابع فعال و دارای مجوز approved و کشورهای فعال را می‌پذیرد.
 - CI از `npm ci` و `package-lock.json` استفاده می‌کند، TypeScript، Vitest و Wrangler dry-run را اجرا و artifact را در شاخه ایزوله `build/staging-bundle` منتشر می‌کند. Dependabot هفتگی برای npm و GitHub Actions فعال است.
 
 ## آخرین آزمون‌های موفق
 
-GitHub Actions run `52529860224` (latest docs-only change):
+GitHub Actions run `52530216729` (quality and smoke passed before Worker v12 deploy):
 
-- 18 فایل تست
-- 63 آزمون موفق
+- 19 فایل تست
+- 65 آزمون موفق
 - TypeScript موفق
 - `npm ci` موفق
 - Wrangler build موفق، bundle حدود 88 KiB و gzip حدود 20 KiB
-- smoke آزمایشی موفق، اما این smoke پیش از deploy نسخه 11 اجرا شد.
+- smoke آزمایشی موفق، اما این smoke پیش از deploy نسخه 12 اجرا شد.
 
-آزمون‌های جدید شامل Same-Origin، محدودیت بدنه JSON، همگام‌سازی موفق/ناقص/همزمان، انقضای کانفیگ‌های فایل تغییرکرده/حذف‌شده، محدودیت مجوز منبع، فیلتر Subscription و پروتکل‌های SOCKS هستند.
+آزمون‌های جدید شامل Same-Origin، محدودیت بدنه JSON، همگام‌سازی موفق/ناقص/همزمان، انقضای کانفیگ‌های فایل تغییرکرده/حذف‌شده، محدودیت مجوز منبع، فیلتر Subscription، قرنطینه/رد کانفیگ و پروتکل‌های SOCKS هستند.
 
 ## ممیزی منابع ثالث
 
@@ -77,7 +78,7 @@ GitHub Actions run `52529860224` (latest docs-only change):
 
 ## موارد باقی‌مانده پیش از بهره‌برداری واقعی
 
-1. اجرای smoke test پس از deploy نسخه 11 و تأیید مسیرهای HTTP.
+1. اجرای smoke test پس از deploy نسخه 12 و تأیید مسیرهای HTTP.
 2. ثبت Secret با نام `ADMIN_BOOTSTRAP_TOKEN` در Cloudflare Worker staging و ایجاد حساب owner. راهنمای فارسی در `SETUP_FA.md` است. Secret فعلاً وجود ندارد.
 3. ثبت و بررسی سند کتبی اجازه ZEUS، یا ادامه کار بدون فعال‌کردن آن. منابع Proxy Atlas و AzadNet نیز تا تعیین حقوق بازنشر خاموش می‌مانند.
 4. اجرای sync محدود روی یک منبع مجاز و کنترل inventory، provenance، country mapping، dedup و rollback.
@@ -93,4 +94,4 @@ GitHub Actions run `52529860224` (latest docs-only change):
 
 هیچ منبعی بدون مجوز روشن فعال نمی‌شود؛ هیچ کانفیگی بدون تست اتصال مجاز healthy نمی‌شود؛ هیچ Cron یا sync خودکاری تا تکمیل و آزمون منطق فعال نمی‌شود؛ و هیچ نسخه‌ای به production نمی‌رود تا تمام موانع بالا بسته شوند.
 
-**وضعیت فعلی: staging نسخه 11 منتشر شده و CI با 63 آزمون موفق است؛ پروژه هنوز آماده بهره‌برداری عمومی یا انتشار Production نیست.**
+**وضعیت فعلی: staging نسخه 12 منتشر شده و CI با 65 آزمون موفق است؛ پروژه هنوز آماده بهره‌برداری عمومی یا انتشار Production نیست.**
