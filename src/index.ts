@@ -1,10 +1,11 @@
 import type { Env } from "./types";
 import { bootstrapOwner } from "./modules/users/bootstrap";
+import { login, currentUser, logout, sessionCookie, clearSessionCookie, readSessionCookie } from "./modules/users/auth";
 import { SOURCE_REGISTRY, publishableSources } from "./modules/config-sources/registry";
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
-function json(data: unknown, status = 200): Response {
-  return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS });
+function json(data: unknown, status = 200, extraHeaders: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(data), { status, headers: { ...JSON_HEADERS, ...extraHeaders } });
 }
 function html(): Response {
   return new Response(`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AZADV2RAY</title><style>
@@ -23,6 +24,39 @@ export default {
     }
     if (request.method === "GET" && url.pathname === "/api/v1/sources") {
       return json({ sources: SOURCE_REGISTRY.map(s => ({ ...s, publishable: s.enabled && s.licenseStatus === "approved" })), publishableCount: publishableSources().length });
+    }
+    if (request.method === "POST" && url.pathname === "/api/v1/auth/login") {
+      if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
+        return json({ error: "content_type_must_be_json" }, 415);
+      }
+      const declaredLength = Number(request.headers.get("content-length") ?? "0");
+      if (declaredLength > 4096) return json({ error: "request_too_large" }, 413);
+      let body: Record<string, unknown>;
+      try {
+        const raw = await request.text();
+        if (raw.length > 4096) return json({ error: "request_too_large" }, 413);
+        body = JSON.parse(raw) as Record<string, unknown>;
+      } catch {
+        return json({ error: "invalid_json" }, 400);
+      }
+      if (typeof body.email !== "string" || typeof body.password !== "string") {
+        return json({ error: "email_and_password_required" }, 400);
+      }
+      try {
+        const result = await login(env, body.email, body.password, request.headers.get("cf-connecting-ip") ?? "unknown");
+        return json({ ok: true }, 200, { "set-cookie": sessionCookie(result.token) });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Invalid credentials";
+        return json({ error: message }, message.startsWith("Too many attempts") ? 429 : 401);
+      }
+    }
+    if (request.method === "GET" && url.pathname === "/api/v1/auth/me") {
+      const user = await currentUser(env, readSessionCookie(request));
+      return user ? json({ user }) : json({ error: "unauthorized" }, 401);
+    }
+    if (request.method === "POST" && url.pathname === "/api/v1/auth/logout") {
+      await logout(env, readSessionCookie(request));
+      return json({ ok: true }, 200, { "set-cookie": clearSessionCookie() });
     }
     if (request.method === "POST" && url.pathname === "/api/v1/admin/bootstrap") {
       if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
