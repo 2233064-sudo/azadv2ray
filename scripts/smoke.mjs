@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
+import assert from "node:assert/strict";
 
 const base = "http://127.0.0.1:8787";
 const migration = spawnSync("npx", ["wrangler", "d1", "migrations", "apply", "azadv2ray-staging-db", "--local", "--force", "--config", "wrangler.jsonc"], {
@@ -51,7 +52,30 @@ try {
   if (!sources.ok) throw new Error("Public sources route failed: HTTP " + sources.status + "\\n" + await sources.text() + "\\n" + logs);
   await sources.json();
 
-  console.log("PASS: health + local D1 binding + panel root + public sources");
+  const me = await request("/api/v1/auth/me");
+  assert.equal(me.status, 401, "unauthenticated session introspection must fail closed");
+
+  const admin = await request("/api/v1/admin/overview");
+  assert.equal(admin.status, 401, "admin API must reject unauthenticated requests");
+
+  const bootstrap = await fetch(base + "/api/v1/admin/bootstrap", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "owner@example.test", password: "test-only-placeholder-password" })
+  });
+  assert.equal(bootstrap.status, 401, "owner bootstrap must fail closed when no secret is configured");
+
+  const csrf = await fetch(base + "/api/v1/admin/overview", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      cookie: "__Host-azadv2ray_session=synthetic-session-token-value-1234567890123456"
+    },
+    body: "{}"
+  });
+  assert.equal(csrf.status, 403, "session-authenticated POST without same-origin proof must be rejected");
+
+  console.log("PASS: health + local D1 + panel + sources + unauthenticated access + bootstrap fail-closed + CSRF origin guard");
 } finally {
   if (child.pid && process.platform !== "win32") {
     try { process.kill(-child.pid, "SIGTERM"); } catch {}
