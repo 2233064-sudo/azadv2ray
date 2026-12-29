@@ -1,0 +1,45 @@
+# بازبینی امنیتی AZADV2RAY
+
+تاریخ: 2026-12-29  
+شاخه مورد بررسی: audit/foundation-review-2026-12-29  
+پایه سورس: develop/foundation  
+دامنه: بازبینی کد، تست CI، پیکربندی Wrangler و وضعیت ثبت‌شده Cloudflare. این سند penetration test یا گواهی امنیت مستقل نیست.
+
+## اصلاحات اجراشده در شاخه ممیزی
+
+- CSP صفحه پنل از unsafe-inline به nonce تصادفی 128-bit برای هر پاسخ منتقل شد.
+- nonce روی هر دو عنصر inline style و script اعمال می‌شود.
+- تست‌ها وجود nonce در CSP، یکسان بودن nonce در HTML و header، و متفاوت بودن nonce بین دو پاسخ را بررسی می‌کنند.
+- bootstrap مالک از auth_rate_limits استفاده می‌کند: پس از پنج توکن اشتباه در پنجره 15 دقیقه‌ای، IP برای 15 دقیقه مسدود می‌شود.
+- پاسخ IP مسدودشده HTTP 429 است.
+- آزمون واحد، ثبت تلاش ناموفق، قفل پس از پنج تلاش و اعتبارسنجی ایمیل را پوشش می‌دهد.
+- پیکربندی پیش‌فرض Wrangler اکنون فقط azadv2ray-dev با workers_dev=false و شناسه D1 placeholder را هدف می‌گیرد.
+- اسکریپت‌های deploy مستقیم staging و production حذف شده‌اند. build فقط dry-run است.
+- release safety gate در CI نبود deploy script و عدم اتصال default config به D1 production را کنترل می‌کند.
+- GitHub Actions استفاده‌شده در workflow ممیزی به SHA ثابت pin شده‌اند.
+
+## یافته‌های باقی‌مانده
+
+1. **استقرار اصلاحات:** تغییرات بالا فقط در شاخه ممیزی‌اند. Worker زنده staging همچنان نسخه 17 است و هنوز nonce CSP یا bootstrap rate limit جدید را اجرا نمی‌کند.
+2. **تست مرورگر واقعی:** اجرای UI با CSP nonce در مرورگر واقعی، بررسی console، فرم‌ها، fetch و سازگاری موبایل هنوز انجام نشده است.
+3. **CSRF با نشست معتبر:** تست‌های فعلی Origin guard را بررسی می‌کنند؛ تست end-to-end با cookie نشست معتبر و درخواست‌های same-origin/cross-origin لازم است.
+4. **Penetration test:** آزمون مستقل XSS، CSRF، SSRF، کنترل دسترسی، brute-force، abuse و rate-limit لازم است.
+5. **Bootstrap واقعی:** Secret تنظیم نشده و حساب owner ساخته نشده است. تا استقرار نسخه بازبینی‌شده و آزمون زنده، Secret تنظیم نشود.
+6. **Log redaction و retention:** سیاست نگهداری و حذف logها، redaction داده حساس و پایش خطاها باید نهایی شود.
+7. **منابع upstream:** مجوز بازنشر برای هیچ‌یک از سه منبع تأیید نشده؛ هر سه باید غیرفعال بمانند.
+8. **Health check پروکسی:** فقط parse ساختاری انجام می‌شود؛ اتصال واقعی پروکسی آزمایش نشده و هیچ کانفیگی نباید healthy شود.
+9. **GitHub:** مخزن public است و شاخه‌های مشاهده‌شده protected=false هستند. مالک باید private/public بودن را تصمیم بگیرد و برای main قواعد PR/CI را فعال کند.
+10. **Cloudflare:** workers.dev برای staging فعال است. غیرفعال‌سازی آن بدون بررسی وابستگی‌ها انجام نشده است.
+11. **Backup restore drill:** SQL export قبلی گزارش شده، اما restore آزمایشی روی D1 مستقل اثبات نشده است.
+12. **Production:** Worker production منتشر نشده و مسیر deploy production در شاخه ممیزی عمداً حذف شده است.
+
+## شواهد آزمون
+
+- CI پایه سورس commit 4f4ef1645e09abadbc199bf8706ae6b3739af43e: run 52534555812 موفق، 68 تست، typecheck، npm audit، build و smoke staging.
+- CI شاخه ممیزی commit eede6a82ad30c845ad5cc204def8eaa1c9104f25: run 52585650262 موفق، 71 تست، typecheck، npm audit، release safety gate و dry-run build.
+- در اجرای ممیزی، publish-bundle و smoke-staging عمداً skipped شدند.
+- هیچ Worker deploy، D1 write، migration ابری، secret update یا source activation انجام نشده است.
+
+## نتیجه
+
+شاخه ممیزی از نظر تست خودکار و build آزمایشی موفق است، اما برای بهره‌برداری عمومی آماده نیست. اولویت بعدی: مرورگر واقعی روی staging، CSRF با نشست معتبر، آزمون امنیتی مستقل، backup/restore drill، تصمیم مجوز منابع، سپس انتشار کنترل‌شده staging با تأیید مالک.
