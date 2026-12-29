@@ -1,0 +1,45 @@
+# چک‌لیست تحویل AZADV2RAY
+
+## تکمیل‌شده در شاخه ممیزی
+- [x] بازیابی شاخه دارای سورس ماژولار TypeScript و تطبیق با commit سورس Worker نسخه 17.
+- [x] CI پایه سورس: 68 آزمون، typecheck، npm audit، build و smoke staging موفق.
+- [x] CSP nonce به‌جای unsafe-inline.
+- [x] محدودسازی bootstrap پس از پنج تلاش ناموفق در 15 دقیقه.
+- [x] تست‌های جدید CSP و bootstrap؛ مجموع 71 آزمون موفق.
+- [x] ایزوله‌سازی پیکربندی پیش‌فرض Wrangler از D1 production.
+- [x] حذف اسکریپت‌های deploy مستقیم تا زمان تأیید انتشار.
+- [x] GitHub Actions در workflow ممیزی به SHA ثابت pin شده‌اند.
+- [x] release safety gate و build dry-run موفق.
+- [x] مستندسازی backup، Time Travel و restore در docs/RECOVERY.md.
+- [x] ثبت وضعیت منابع و محدودیت مجوزها.
+
+## بازمانده پیش از بهره‌برداری عمومی
+- [ ] استقرار کنترل‌شده نسخه ممیزی‌شده روی staging؛ فقط پس از تأیید مالک و backup.
+- [ ] تست مرورگر واقعی و بررسی CSP nonce، console، فرم‌ها و رابط موبایل.
+- [ ] تست CSRF end-to-end با نشست معتبر و سناریوهای same-origin/cross-origin.
+- [ ] penetration test مستقل شامل XSS، SSRF، کنترل دسترسی، brute-force و abuse.
+- [ ] log redaction، retention و مانیتورینگ عملیاتی.
+- [ ] تنظیم Secret bootstrap فقط پس از انتشار نسخه امن و تست زنده.
+- [ ] ایجاد حساب owner و تست کامل login/logout/change-password.
+- [ ] مجوز کتبی قابل اتکا برای هر منبع پیش از فعال‌سازی.
+- [ ] sync محدود و کنترل‌شده فقط برای منبع دارای مجوز.
+- [ ] health check واقعی فقط برای endpointهایی که تست اتصال آن‌ها مجاز است.
+- [ ] backup مستقل و restore drill موفق روی D1 تازه.
+- [ ] تمرین rollback Worker و بررسی سازگاری schema.
+- [ ] تصمیم مالک درباره public/private بودن مخزن و branch protection برای main.
+- [ ] تصمیم مالک درباره public workers.dev برای staging.
+- [ ] ساخت پیکربندی Production مستقل، Worker و D1 مستقل.
+- [ ] تأیید هزینه‌ها، دسترسی‌ها، دامنه و برنامه انتشار توسط مالک.
+- [ ] انتشار Production فقط پس از بسته‌شدن تمام موارد بالا و تأیید صریح مالک.
+
+## وضعیت محیط‌ها
+- main: دست‌نخورده.
+- develop/foundation: سورس پایه و آخرین نسخه منتشرشده staging.
+- audit/foundation-review-2026-12-29: اصلاحات امنیتی و تست‌های جدید؛ deploy نشده.
+- build/staging-bundle: artifact آزمایش‌شده.
+- Worker staging: نسخه 17، بدون تغییر در این ممیزی.
+- Worker production: منتشر نشده.
+- D1 staging/production: هیچ write یا migration در این ممیزی انجام نشده.
+- منابع upstream: همگی غیرفعال.
+
+**معیار تحویل نهایی:** هیچ‌یک از موارد باز نباید صرفاً با مستندات تیک بخورد؛ برای هر مورد باید شواهد اجرای واقعی و قابل بازبینی ثبت شود.
