@@ -40,6 +40,23 @@ npx wrangler d1 time-travel restore azadv2ray-staging-db --bookmark=<APPROVED_BO
 8. Verify application health and authentication before reopening writes.
 9. If rollback is required, restore to the previous bookmark captured in step 4.
 
+## پیکربندی خصوصی Wrangler برای عملیات D1
+
+فایل /secure/azadv2ray-backup.wrangler.toml باید خارج از Git باشد و فقط UUIDهای تأییدشده را در خود داشته باشد. نمونه با مقادیر جایگزین:
+
+name = "azadv2ray-backup"
+compatibility_date = "2026-12-29"
+[[d1_databases]]
+binding = "DB_STAGE"
+database_name = "azadv2ray-staging-db"
+database_id = "<VERIFIED_STAGING_D1_UUID>"
+[[d1_databases]]
+binding = "DB_PROD"
+database_name = "azadv2ray-db"
+database_id = "<VERIFIED_PRODUCTION_D1_UUID>"
+
+این config را در مخزن commit نکنید. فایل wrangler.toml شاخه ممیزی عمداً به D1 محلی placeholder متصل است و برای دسترسی remote به production استفاده نمی‌شود.
+
 ## SQL exports
 
 A one-time SQL export of each database completed on 2026-12-29. Cloudflare returned time-limited signed download URLs. Those URLs were not committed to GitHub and are not a durable off-account backup. No import/restore test has been performed.
