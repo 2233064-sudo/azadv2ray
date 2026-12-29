@@ -71,3 +71,16 @@ export async function renderSubscription(env: Env, token: string): Promise<{ bod
   if (!uris.length) return { body: "", contentType: "text/plain; charset=utf-8" };
   return formatSubscription(uris, subscription.format);
 }
+
+export async function listSubscriptions(env: Env): Promise<Array<{
+  id: string; user_id: string; email: string; format: string; max_configs: number;
+  expires_at: string | null; revoked_at: string | null; created_at: string;
+}>> {
+  const result = await env.DB.prepare(
+    "SELECT s.id, s.user_id, u.email, s.format, s.max_configs, s.expires_at, s.revoked_at, s.created_at FROM subscriptions s JOIN users u ON u.id = s.user_id ORDER BY s.created_at DESC LIMIT 500"
+  ).all();
+  return result.results as Array<{
+    id: string; user_id: string; email: string; format: string; max_configs: number;
+    expires_at: string | null; revoked_at: string | null; created_at: string;
+  }>;
+}
