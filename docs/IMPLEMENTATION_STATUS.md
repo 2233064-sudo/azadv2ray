@@ -8,11 +8,11 @@
 
 - Worker آزمایشی: `azadv2ray-staging`
 - نشانی: https://azadv2ray-staging.tir140412.workers.dev
-- آخرین نسخه Worker: شماره 14، منتشرشده در 2026-12-29 ساعت 13:43:24 UTC
-- منبع bundle: commit `5b319b97fce821efbb6d479834c367e52a7853b7`، tag: `source-5b319b9`
+- آخرین نسخه Worker: شماره 15، منتشرشده در 2026-12-29 ساعت 13:45:33 UTC
+- منبع bundle: commit `99be0e2c68c802b800f16bfa4d9ed5b23976b1f6`، tag: `source-99be0e2`
 - Bindingها: `APP_ENV=staging`، `PUBLIC_APP_NAME=AZADV2RAY STAGING`، و فقط D1 آزمایشی `azadv2ray-staging-db`.
 - Observability فعال است. هیچ Secret روی Worker staging تعریف نشده؛ bootstrap مدیر هنوز قابل انجام نیست.
-- GitHub Actions run `52533206330` quality، smoke نسخه 13 و انتشار artifact را موفق گذراند. Worker نسخه 14 از artifact همان commit پس از موفقیت CI منتشر شد؛ smoke پس از deploy نسخه 14 هنوز باید اجرا شود.
+- GitHub Actions run `52533592731` quality، dependency audit، smoke نسخه 14 و انتشار artifact را موفق گذراند. Worker نسخه 15 از artifact همان commit پس از موفقیت CI منتشر شد؛ smoke پس از deploy نسخه 15 هنوز باید اجرا شود.
 - Worker تولیدی منتشر نشده است. هیچ تغییری روی `main` انجام نشده است.
 - مخزن GitHub همچنان public است؛ خصوصی‌سازی تا پایان ممیزی و پیش از انتشار نهایی به تعویق افتاده است.
 
@@ -28,7 +28,7 @@
 ## قابلیت‌های پیاده‌سازی‌شده در شاخه توسعه
 
 - پنل فارسی RTL واکنش‌گرا با ورود، bootstrap یک‌باره، نمای کلی، مدیریت منابع، تاریخچه sync، فهرست فایل‌ها، کشورها، صف بررسی، کاربران، اشتراک‌ها و تغییر رمز.
-- احراز هویت با PBKDF2-SHA256، salt تصادفی، نشست تصادفی opaque و ذخیره hash نشست، cookieهای HttpOnly/Secure/SameSite=Strict، خروج و تغییر رمز.
+- احراز هویت با PBKDF2-SHA256، salt تصادفی، نشست تصادفی opaque و ذخیره hash نشست، cookieهای HttpOnly/Secure/SameSite=Strict، خروج و تغییر رمز. تعلیق/مسدودسازی کاربر همه نشست‌های جاری او را نیز باطل می‌کند.
 - محدودیت ورود ناموفق و قفل موقت؛ محدودیت دیتابیسی برای تنها یک owner.
 - محافظت Same-Origin برای تمام درخواست‌های POST دارای نشست.
 - خواندن JSON با streaming و سقف اندازه برای تمام مسیرهای تغییردهنده؛ رد Content-Type نامعتبر، JSON خراب و بدنه بیش از حد.
@@ -47,14 +47,14 @@
 
 ## آخرین آزمون‌های موفق
 
-GitHub Actions run `52533206330` (quality, dependency audit, smoke and bundle publication all passed before Worker v14 deploy):
+GitHub Actions run `52533592731` (quality, dependency audit, smoke and bundle publication all passed before Worker v15 deploy):
 
 - 19 فایل تست
-- 66 آزمون موفق
+- 68 آزمون موفق
 - npm audit: صفر آسیب‌پذیری؛ TypeScript موفق
 - `npm ci` موفق
 - Wrangler build موفق، bundle حدود 88 KiB و gzip حدود 20 KiB
-- smoke آزمایشی پس از deploy نسخه 13 موفق شد؛ smoke نسخه 14 در انتظار است.
+- smoke آزمایشی پس از deploy نسخه 14 موفق شد؛ smoke نسخه 15 در انتظار است.
 
 آزمون‌های جدید شامل Same-Origin، محدودیت بدنه JSON، همگام‌سازی موفق/ناقص/همزمان، انقضای کانفیگ‌های فایل تغییرکرده/حذف‌شده، محدودیت مجوز منبع، فیلتر Subscription شامل سطح public، قرنطینه/رد کانفیگ، audit کشورها و پروتکل‌های SOCKS هستند.
 
@@ -95,4 +95,4 @@ GitHub Actions run `52533206330` (quality, dependency audit, smoke and bundle pu
 
 هیچ منبعی بدون مجوز روشن فعال نمی‌شود؛ هیچ کانفیگی بدون تست اتصال مجاز healthy نمی‌شود؛ هیچ Cron یا sync خودکاری تا تکمیل و آزمون منطق فعال نمی‌شود؛ و هیچ نسخه‌ای به production نمی‌رود تا تمام موانع بالا بسته شوند.
 
-**وضعیت فعلی: staging نسخه 14 منتشر شده؛ CI با 66 آزمون موفق و npm audit با صفر آسیب‌پذیری است؛ smoke پس از deploy نسخه 14، bootstrap واقعی، مجوز منابع و health check واقعی هنوز تکمیل نشده‌اند. پروژه هنوز آماده بهره‌برداری عمومی یا انتشار Production نیست.**
+**وضعیت فعلی: staging نسخه 15 منتشر شده؛ CI با 68 آزمون موفق و npm audit با صفر آسیب‌پذیری است؛ smoke پس از deploy نسخه 15، bootstrap واقعی، مجوز منابع و health check واقعی هنوز تکمیل نشده‌اند. پروژه هنوز آماده بهره‌برداری عمومی یا انتشار Production نیست.**
