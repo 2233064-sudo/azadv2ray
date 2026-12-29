@@ -8,11 +8,11 @@
 
 - Worker آزمایشی: `azadv2ray-staging`
 - نشانی: https://azadv2ray-staging.tir140412.workers.dev
-- آخرین نسخه Worker: شماره 15، منتشرشده در 2026-12-29 ساعت 13:45:33 UTC
-- منبع bundle: commit `99be0e2c68c802b800f16bfa4d9ed5b23976b1f6`، tag: `source-99be0e2`
+- آخرین نسخه Worker: شماره 17، منتشرشده در 2026-12-29 ساعت 13:48:57 UTC
+- منبع bundle: commit `d5a6e5d5dfe24cd940f5369b7ed68e1827e5df5b`، tag: `source-d5a6e5d`
 - Bindingها: `APP_ENV=staging`، `PUBLIC_APP_NAME=AZADV2RAY STAGING`، و فقط D1 آزمایشی `azadv2ray-staging-db`.
 - Observability فعال است. هیچ Secret روی Worker staging تعریف نشده؛ bootstrap مدیر هنوز قابل انجام نیست.
-- GitHub Actions run `52533592731` quality، dependency audit، smoke نسخه 14 و انتشار artifact را موفق گذراند. Worker نسخه 15 از artifact همان commit پس از موفقیت CI منتشر شد؛ smoke پس از deploy نسخه 15 هنوز باید اجرا شود.
+- GitHub Actions run `52534223081` quality، dependency audit، smoke نسخه 16 و انتشار artifact را موفق گذراند. Worker نسخه 17 از artifact همان commit پس از موفقیت CI منتشر شد؛ smoke پس از deploy نسخه 17 هنوز باید اجرا شود.
 - Worker تولیدی منتشر نشده است. هیچ تغییری روی `main` انجام نشده است.
 - مخزن GitHub همچنان public است؛ خصوصی‌سازی تا پایان ممیزی و پیش از انتشار نهایی به تعویق افتاده است.
 
@@ -23,12 +23,12 @@
 - Production: `azadv2ray-db`, id `2db5d4a1-8171-40eb-8299-28f48fa84709`
 - Staging: `azadv2ray-staging-db`, id `ce755d26-add1-4a45-95a6-3f97786b7b7d`
 
-هر دو D1 از نوع `version=production` و دارای 17 جدول هستند. Migrationهای پایه، rate-limit، شواهد مجوز، محدودیت تک‌مالک، جلوگیری از همگام‌سازی همزمان و غیرفعال‌سازی کشور نامشخص اعمال شده‌اند. مقدار `ZZ` در هر دو محیط با query مستقیم بررسی و `enabled=0` تأیید شد. منابع در هر دو DB ثبت شده‌اند اما هیچ منبعی فعال نیست. در حال حاضر تعداد کاربران، کانفیگ‌ها و اشتراک‌های واقعی صفر است.
+هر دو D1 از نوع `version=production` و دارای 16 جدول کاربردی هستند (به‌علاوه جداول داخلی Cloudflare/SQLite). Migrationهای پایه، rate-limit، شواهد مجوز، محدودیت تک‌مالک، جلوگیری از همگام‌سازی همزمان و غیرفعال‌سازی کشور نامشخص اعمال شده‌اند. مقدار `ZZ` در هر دو محیط با query مستقیم بررسی و `enabled=0` تأیید شد. منابع در هر دو DB ثبت شده‌اند اما هیچ منبعی فعال نیست. در حال حاضر تعداد کاربران، کانفیگ‌ها و اشتراک‌های واقعی صفر است.
 
 ## قابلیت‌های پیاده‌سازی‌شده در شاخه توسعه
 
 - پنل فارسی RTL واکنش‌گرا با ورود، bootstrap یک‌باره، نمای کلی، مدیریت منابع، تاریخچه sync، فهرست فایل‌ها، کشورها، صف بررسی، کاربران، اشتراک‌ها و تغییر رمز.
-- احراز هویت با PBKDF2-SHA256، salt تصادفی، نشست تصادفی opaque و ذخیره hash نشست، cookieهای HttpOnly/Secure/SameSite=Strict، خروج و تغییر رمز. تعلیق/مسدودسازی کاربر همه نشست‌های جاری او را نیز باطل می‌کند.
+- احراز هویت با PBKDF2-SHA256، salt تصادفی، نشست تصادفی opaque و ذخیره hash نشست، cookie با پیشوند `__Host-` و ویژگی‌های HttpOnly/Secure/SameSite=Strict، خروج و تغییر رمز. تعلیق/مسدودسازی کاربر همه نشست‌های جاری او را نیز باطل می‌کند.
 - محدودیت ورود ناموفق و قفل موقت؛ محدودیت دیتابیسی برای تنها یک owner.
 - محافظت Same-Origin برای تمام درخواست‌های POST دارای نشست.
 - خواندن JSON با streaming و سقف اندازه برای تمام مسیرهای تغییردهنده؛ رد Content-Type نامعتبر، JSON خراب و بدنه بیش از حد.
@@ -47,14 +47,14 @@
 
 ## آخرین آزمون‌های موفق
 
-GitHub Actions run `52533592731` (quality, dependency audit, smoke and bundle publication all passed before Worker v15 deploy):
+GitHub Actions run `52534223081` (quality, dependency audit, smoke and bundle publication all passed before Worker v17 deploy):
 
 - 19 فایل تست
 - 68 آزمون موفق
 - npm audit: صفر آسیب‌پذیری؛ TypeScript موفق
 - `npm ci` موفق
 - Wrangler build موفق، bundle حدود 88 KiB و gzip حدود 20 KiB
-- smoke آزمایشی پس از deploy نسخه 14 موفق شد؛ smoke نسخه 15 در انتظار است.
+- smoke آزمایشی پس از deploy نسخه 16 موفق شد؛ smoke نسخه 17 در انتظار است.
 
 آزمون‌های جدید شامل Same-Origin، محدودیت بدنه JSON، همگام‌سازی موفق/ناقص/همزمان، انقضای کانفیگ‌های فایل تغییرکرده/حذف‌شده، محدودیت مجوز منبع، فیلتر Subscription شامل سطح public، قرنطینه/رد کانفیگ، audit کشورها و پروتکل‌های SOCKS هستند.
 
@@ -95,4 +95,4 @@ GitHub Actions run `52533592731` (quality, dependency audit, smoke and bundle pu
 
 هیچ منبعی بدون مجوز روشن فعال نمی‌شود؛ هیچ کانفیگی بدون تست اتصال مجاز healthy نمی‌شود؛ هیچ Cron یا sync خودکاری تا تکمیل و آزمون منطق فعال نمی‌شود؛ و هیچ نسخه‌ای به production نمی‌رود تا تمام موانع بالا بسته شوند.
 
-**وضعیت فعلی: staging نسخه 15 منتشر شده؛ CI با 68 آزمون موفق و npm audit با صفر آسیب‌پذیری است؛ smoke پس از deploy نسخه 15، bootstrap واقعی، مجوز منابع و health check واقعی هنوز تکمیل نشده‌اند. پروژه هنوز آماده بهره‌برداری عمومی یا انتشار Production نیست.**
+**وضعیت فعلی: staging نسخه 17 منتشر شده؛ CI با 68 آزمون موفق و npm audit با صفر آسیب‌پذیری است؛ smoke پس از deploy نسخه 17، bootstrap واقعی، مجوز منابع و health check واقعی هنوز تکمیل نشده‌اند. پروژه هنوز آماده بهره‌برداری عمومی یا انتشار Production نیست.**
