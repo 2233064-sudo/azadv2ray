@@ -3,7 +3,9 @@ import { bootstrapOwner } from "./modules/users/bootstrap";
 import { listManagedSources, approveSourceLicense, setSourceEnabled } from "./modules/config-sources/admin";
 import { syncApprovedSource } from "./modules/config-sources/sync";
 import { getAdminOverview, listConfigReview, listCountryStats, setCountryEnabled } from "./modules/config-engine/admin";
-import { login, currentUser, logout, sessionCookie, clearSessionCookie, readSessionCookie } from "./modules/users/auth";
+import { login, currentUser, logout, changeOwnPassword, sessionCookie, clearSessionCookie, readSessionCookie } from "./modules/users/auth";
+import { listManagedUsers, createManagedUser, setManagedUserStatus } from "./modules/users/admin";
+import { issueSubscription, revokeSubscription, renderSubscription, listSubscriptions, type SubscriptionFormat } from "./modules/subscriptions/service";
 import { SOURCE_REGISTRY, publishableSources } from "./modules/config-sources/registry";
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" };
@@ -181,6 +183,13 @@ export default {
       try { await env.DB.prepare("SELECT 1 AS ok").first(); db = "connected"; } catch { /* fail closed */ }
       return json({ app: "AZADV2RAY", environment: env.APP_ENV, status: db === "connected" ? "ok" : "degraded", database: db, timestamp: new Date().toISOString() }, db === "connected" ? 200 : 503);
     }
+    const subscriptionMatch = /^\\/sub\\/([A-Za-z0-9_-]{40,128})$/.exec(url.pathname);
+    if (request.method === "GET" && subscriptionMatch) {
+      const rendered = await renderSubscription(env, subscriptionMatch[1] ?? "");
+      if (!rendered) return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+      if (!rendered.body) return new Response("", { status: 503, headers: { "cache-control": "no-store", "retry-after": "60" } });
+      return new Response(rendered.body, { headers: { "content-type": rendered.contentType, "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+    }
     if (request.method === "GET" && url.pathname === "/api/v1/sources") {
       return json({ sources: SOURCE_REGISTRY.map(s => ({ ...s, publishable: s.enabled && s.licenseStatus === "approved" })), publishableCount: publishableSources().length });
     }
@@ -207,6 +216,25 @@ export default {
       } catch (error) {
         const message = error instanceof Error ? error.message : "Invalid credentials";
         return json({ error: message }, message.startsWith("Too many attempts") ? 429 : 401);
+      }
+    }
+    if (request.method === "POST" && url.pathname === "/api/v1/auth/change-password") {
+      const user = await currentUser(env, readSessionCookie(request));
+      if (!user) return json({ error: "unauthorized" }, 401);
+      let body: Record<string, unknown>;
+      try {
+        const raw = await request.text();
+        if (raw.length > 4096) return json({ error: "request_too_large" }, 413);
+        body = JSON.parse(raw) as Record<string, unknown>;
+      } catch { return json({ error: "invalid_json" }, 400); }
+      if (typeof body.currentPassword !== "string" || typeof body.newPassword !== "string") {
+        return json({ error: "current_and_new_password_required" }, 400);
+      }
+      try {
+        const session = await changeOwnPassword(env, user.id, body.currentPassword, body.newPassword);
+        return json({ ok: true }, 200, { "set-cookie": sessionCookie(session.token) });
+      } catch (error) {
+        return json({ error: error instanceof Error ? error.message : "password_change_failed" }, 400);
       }
     }
     if (request.method === "GET" && url.pathname === "/api/v1/auth/me") {
@@ -284,6 +312,68 @@ export default {
           "SELECT id, source_id, started_at, finished_at, status, discovered_count, fetched_count, error_count, summary FROM source_sync_history ORDER BY started_at DESC LIMIT 100"
         ).all();
         return json({ history: result.results });
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/admin/users") {
+        return json({ users: await listManagedUsers(env) });
+      }
+      if (request.method === "POST" && url.pathname === "/api/v1/admin/users") {
+        let body: Record<string, unknown>;
+        try {
+          const raw = await request.text();
+          if (raw.length > 8192) return json({ error: "request_too_large" }, 413);
+          body = JSON.parse(raw) as Record<string, unknown>;
+        } catch { return json({ error: "invalid_json" }, 400); }
+        if (typeof body.email !== "string" || typeof body.password !== "string") return json({ error: "email_and_password_required" }, 400);
+        const role = body.role === "admin" ? "admin" : body.role === "user" || body.role === undefined ? "user" : null;
+        const status = body.status === "active" ? "active" : body.status === "pending" || body.status === undefined ? "pending" : null;
+        if (!role || !status) return json({ error: "invalid_role_or_status" }, 400);
+        if (role === "admin" && actor.role !== "owner") return json({ error: "owner_required" }, 403);
+        try {
+          const result = await createManagedUser(env, body.email, body.password, role, status, actor.id);
+          return json({ ok: true, userId: result.id }, 201);
+        } catch (error) {
+          return json({ error: error instanceof Error ? error.message : "user_create_failed" }, 400);
+        }
+      }
+      const userStatusMatch = /^\\/api\\/v1\\/admin\\/users\\/([a-f0-9-]+)\\/status$/.exec(url.pathname);
+      if (request.method === "POST" && userStatusMatch) {
+        let body: Record<string, unknown>;
+        try { body = JSON.parse(await request.text()) as Record<string, unknown>; }
+        catch { return json({ error: "invalid_json" }, 400); }
+        if (!["pending", "active", "blocked"].includes(String(body.status))) return json({ error: "invalid_user_status" }, 400);
+        try {
+          await setManagedUserStatus(env, userStatusMatch[1] ?? "", body.status as "pending" | "active" | "blocked", actor.id, actor.role);
+          return json({ ok: true });
+        } catch (error) {
+          return json({ error: error instanceof Error ? error.message : "user_update_failed" }, 409);
+        }
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/admin/subscriptions") {
+        return json({ subscriptions: await listSubscriptions(env) });
+      }
+      if (request.method === "POST" && url.pathname === "/api/v1/admin/subscriptions") {
+        let body: Record<string, unknown>;
+        try { body = JSON.parse(await request.text()) as Record<string, unknown>; }
+        catch { return json({ error: "invalid_json" }, 400); }
+        if (typeof body.userId !== "string") return json({ error: "user_id_required" }, 400);
+        const format = body.format === "base64" || body.format === "json" ? body.format : "txt";
+        const maxConfigs = Number(body.maxConfigs ?? 50);
+        const expiresAt = body.expiresAt === null || body.expiresAt === undefined || body.expiresAt === "" ? null : String(body.expiresAt);
+        try {
+          const result = await issueSubscription(env, { userId: body.userId, format: format as SubscriptionFormat, maxConfigs, expiresAt, actorId: actor.id });
+          return json({ ok: true, subscription: result }, 201);
+        } catch (error) {
+          return json({ error: error instanceof Error ? error.message : "subscription_issue_failed" }, 400);
+        }
+      }
+      const revokeSubscriptionMatch = /^\\/api\\/v1\\/admin\\/subscriptions\\/([a-f0-9-]+)\\/revoke$/.exec(url.pathname);
+      if (request.method === "POST" && revokeSubscriptionMatch) {
+        try {
+          await revokeSubscription(env, revokeSubscriptionMatch[1] ?? "", actor.id);
+          return json({ ok: true });
+        } catch (error) {
+          return json({ error: error instanceof Error ? error.message : "subscription_revoke_failed" }, 409);
+        }
       }
       if (request.method === "GET" && url.pathname === "/api/v1/admin/sources") {
         return json({ sources: await listManagedSources(env) });
