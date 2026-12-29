@@ -1,12 +1,12 @@
 import type { Env } from "./types";
 import { bootstrapOwner } from "./modules/users/bootstrap";
-import { listManagedSources, approveSourceLicense, setSourceEnabled } from "./modules/config-sources/admin";
+import { listManagedSources, approveSourceLicense, setSourceEnabled, publicSourceSummary } from "./modules/config-sources/admin";
 import { syncApprovedSource } from "./modules/config-sources/sync";
 import { getAdminOverview, listConfigReview, listCountryStats, setCountryEnabled } from "./modules/config-engine/admin";
 import { login, currentUser, logout, changeOwnPassword, sessionCookie, clearSessionCookie, readSessionCookie } from "./modules/users/auth";
 import { listManagedUsers, createManagedUser, setManagedUserStatus } from "./modules/users/admin";
 import { issueSubscription, revokeSubscription, renderSubscription, listSubscriptions, type SubscriptionFormat } from "./modules/subscriptions/service";
-import { SOURCE_REGISTRY, publishableSources } from "./modules/config-sources/registry";
+
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" };
 function json(data: unknown, status = 200, extraHeaders: Record<string, string> = {}): Response {
@@ -271,7 +271,8 @@ export default {
       return new Response(rendered.body, { headers: { "content-type": rendered.contentType, "cache-control": "no-store", "x-content-type-options": "nosniff" } });
     }
     if (request.method === "GET" && url.pathname === "/api/v1/sources") {
-      return json({ sources: SOURCE_REGISTRY.map(s => ({ ...s, publishable: s.enabled && s.licenseStatus === "approved" })), publishableCount: publishableSources().length });
+      const sources = await listManagedSources(env);
+      return json(publicSourceSummary(sources));
     }
     if (request.method === "POST" && url.pathname === "/api/v1/auth/login") {
       if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
