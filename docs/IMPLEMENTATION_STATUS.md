@@ -122,7 +122,7 @@ Run 52534555812 روی commit 4f4ef1645e09abadbc199bf8706ae6b3739af43e با مو
 - bootstrap مالک با جدول موجود auth_rate_limits محدود شده است: پنج توکن اشتباه در پنجره ۱۵ دقیقه‌ای باعث مسدودی ۱۵ دقیقه‌ای همان IP می‌شود. ورود مدیر نیز اکنون هم bucket مستقل IP و هم bucket IP+ایمیل دارد تا چرخاندن ایمیل، محدودیت IP را دور نزند.
 - پاسخ bootstrap برای IP مسدودشده HTTP 429 می‌دهد.
 - تست‌های CSP nonce، یکتایی nonce، اعتبارسنجی ایمیل و rate limit اضافه شده‌اند.
-- پیکربندی پیش‌فرض Wrangler به Worker توسعه‌ای با D1 placeholder منتقل شده؛ شناسه D1 تولید از پیکربندی پیش‌فرض حذف شده است.
+- پیکربندی پیش‌فرض Wrangler به Worker توسعه‌ای و env.staging به azadv2ray-staging-recovery با workers_dev=false و D1 placeholder منتقل شده‌اند؛ هیچ‌کدام به Worker یا D1 زنده متصل نیستند.
 - اسکریپت‌های deploy مستقیم staging و production حذف شده‌اند؛ build فقط dry-run است.
 - GitHub Actions به SHA ثابت pin شده‌اند و CI شاخه‌های audit/** را نیز بررسی می‌کند.
 
