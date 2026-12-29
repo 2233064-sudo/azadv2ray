@@ -1,12 +1,14 @@
 import type { SourceDefinition } from "../../types";
 import { extractConfigUris, type ExtractedConfig } from "../config-engine/extract";
-import { listRepositoryDataFiles } from "./github";
+import { listRepositoryDataFiles, type GithubFile } from "./github";
 
-export interface DiscoveredFile {
+export interface SourceFileHistory { path: string; last_fetched_at: string | null; }
+export interface SourceFileRecord {
   sourcePath: string;
   sourceFileSha: string;
   sourceFileSize: number;
   rawUrl: string;
+  countryCode: string;
 }
 export interface DiscoveredConfig extends ExtractedConfig {
   sourceId: string;
@@ -19,7 +21,8 @@ export interface DiscoveredConfig extends ExtractedConfig {
 }
 export interface SourceDiscoveryResult {
   configs: DiscoveredConfig[];
-  files: DiscoveredFile[];
+  files: SourceFileRecord[];
+  inventory: SourceFileRecord[];
 }
 
 export function countryCodeFromSourcePath(path: string): string {
@@ -40,8 +43,6 @@ export function countryNameFromCode(code: string): string {
 const MAX_FILES_PER_SYNC = 50;
 const MAX_FILE_BYTES = 1_000_000;
 
-export interface SourceFileHistory { path: string; last_fetched_at: string | null; }
-
 export function selectFilesForSync<T extends { path: string }>(
   files: T[],
   history: SourceFileHistory[],
@@ -55,6 +56,16 @@ export function selectFilesForSync<T extends { path: string }>(
   }).slice(0, limit);
 }
 
+function toRecord(file: GithubFile): SourceFileRecord {
+  return {
+    sourcePath: file.path,
+    sourceFileSha: file.sha,
+    sourceFileSize: file.size,
+    rawUrl: file.download_url ?? "",
+    countryCode: countryCodeFromSourcePath(file.path)
+  };
+}
+
 export async function discoverSourceData(
   source: SourceDefinition,
   token?: string,
@@ -63,10 +74,11 @@ export async function discoverSourceData(
   if (!source.enabled || source.licenseStatus !== "approved") {
     throw new Error("Source is disabled or its license is not approved");
   }
-  const files = await listRepositoryDataFiles(source.repository, source.branch, token);
-  const selectedFiles = selectFilesForSync(files, history);
+  const allFiles = await listRepositoryDataFiles(source.repository, source.branch, token);
+  const inventory = allFiles.map(toRecord);
+  const selectedFiles = selectFilesForSync(allFiles, history);
   const configs: DiscoveredConfig[] = [];
-  const fetchedFiles: DiscoveredFile[] = [];
+  const fetchedFiles: SourceFileRecord[] = [];
   for (const file of selectedFiles) {
     if (configs.length >= 400) break;
     if (file.size < 1 || file.size > MAX_FILE_BYTES || !file.download_url) continue;
@@ -84,12 +96,8 @@ export async function discoverSourceData(
     if (declaredLength > MAX_FILE_BYTES) continue;
     const bytes = await response.arrayBuffer();
     if (bytes.byteLength > MAX_FILE_BYTES) continue;
-    fetchedFiles.push({
-      sourcePath: file.path,
-      sourceFileSha: file.sha,
-      sourceFileSize: bytes.byteLength,
-      rawUrl: file.download_url
-    });
+    const fileRecord = { ...toRecord(file), sourceFileSize: bytes.byteLength };
+    fetchedFiles.push(fileRecord);
     const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
     for (const config of extractConfigUris(text, Math.min(500, 400 - configs.length))) {
       if (configs.length >= 400) break;
@@ -101,13 +109,13 @@ export async function discoverSourceData(
         sourceFileSha: file.sha,
         sourceFileSize: bytes.byteLength,
         rawUrl: file.download_url,
-        countryCode: countryCodeFromSourcePath(file.path)
+        countryCode: fileRecord.countryCode
       });
     }
   }
   const unique = new Map<string, DiscoveredConfig>();
   for (const item of configs) if (!unique.has(item.uri)) unique.set(item.uri, item);
-  return { configs: [...unique.values()], files: fetchedFiles };
+  return { configs: [...unique.values()], files: fetchedFiles, inventory };
 }
 
 export async function discoverConfigsFromSource(
