@@ -10,7 +10,7 @@
 - [x] ایزوله‌سازی پیکربندی پیش‌فرض و env.staging از Worker/D1های زنده با placeholder.
 - [x] حذف اسکریپت‌های deploy مستقیم تا زمان تأیید انتشار.
 - [x] GitHub Actions در workflow ممیزی به SHA ثابت pin شده‌اند.
-- [x] release safety gate، local D1 migrations، Worker HTTP smoke و build dry-run موفق.
+- [x] release safety gate، local D1 migrations، Worker HTTP smoke، bootstrap lockout و login IP lockout روی D1 محلی و build dry-run موفق.
 - [x] مستندسازی backup، Time Travel و restore در docs/RECOVERY.md.
 - [x] ثبت وضعیت منابع و محدودیت مجوزها.
 
