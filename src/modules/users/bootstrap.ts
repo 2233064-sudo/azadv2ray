@@ -18,7 +18,7 @@ function safeTokenMatch(expected: string, provided: string): boolean {
 
 export async function bootstrapOwner(env: Env, input: BootstrapOwnerInput): Promise<{ userId: string }> {
   const configuredToken = env.ADMIN_BOOTSTRAP_TOKEN;
-  if (!configuredToken || configuredToken.length < 32 || !safeTokenMatch(configuredToken, input.bootstrapToken)) {
+  if (!configuredToken || configuredToken.length < 32 || input.bootstrapToken.length > 1024 || !safeTokenMatch(configuredToken, input.bootstrapToken)) {
     throw new Error("Bootstrap authorization failed");
   }
   const email = input.email.trim().toLowerCase();
