@@ -2,6 +2,13 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 const bundle = readFileSync(new URL("../recovery/worker.bundle.js", import.meta.url), "utf8");
+const config = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
+assert.equal(config.name, "azadv2ray-staging-recovery", "recovery worker name must remain isolated");
+assert.equal(config.workers_dev, false, "recovery worker must not expose workers.dev");
+assert.equal(config.d1_databases?.[0]?.database_id, "00000000-0000-0000-0000-000000000000", "remote D1 ID must remain a non-deployable placeholder");
+assert.equal(config.triggers?.crons?.length ?? 0, 0, "no cron may be configured in the recovery-only worker");
+console.log("PASS: isolated recovery config and non-deployable D1 placeholder");
+
 const checks = [
   ["secure session cookie", /HttpOnly; Secure; SameSite=Strict; Path=\//],
   ["same-origin POST protection", /same_origin_required/],
