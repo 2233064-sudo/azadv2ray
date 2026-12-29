@@ -129,3 +129,10 @@
 - Cloudflare API تأیید کرد workers.dev برای Worker موجود `azadv2ray-staging` فعال است و زیر دامنه حساب `tir140412` است. این فقط وضعیت تنظیمات را اثبات می‌کند؛ تلاش HTTP از محیط فعلی به علت محدودیت دسترسی/DNS موفق نشد، بنابراین تست HTTPS زنده همچنان باز است.
 
 هیچ تغییر deploy، trigger، secret یا D1 از این بررسی اعمال نشد.
+## وضعیت واقعی دسترسی Staging - بازبینی تکمیلی
+
+- تنظیمات Cloudflare نشان می‌دهد subdomain عمومی حساب فعال است و previewها غیرفعال‌اند؛ بنابراین نام Worker فعلی از الگوی `azadv2ray-staging.tir140412.workers.dev` قابل دسترسی است. این موضوع با `workers_dev:false` در فایل بازیابی اشتباه نشود؛ فایل بازیابی هنوز منتشر نشده و Worker زنده تنظیم جداگانه دارد.
+- bindingهای Worker زنده شامل `APP_ENV=staging`، `PUBLIC_APP_NAME=AZADV2RAY STAGING` و D1 با نام `DB` هستند. هیچ مقدار Secret در این بررسی خوانده یا افشا نشد.
+- سه منبع D1 به‌صورت فقط‌خواندنی بررسی شدند: AzadNet Clash و Proxy Atlas با `license_status=unknown` و ZEUS با `restricted`؛ هر سه `enabled=0` و `license_evidence=NULL` هستند.
+- نتیجه query ابری `changed_db=false` و `rows_written=0` بود. هیچ منبعی فعال یا تغییری در رکوردها ایجاد نشد.
+- پیشنهاد امنیتی: اگر URL عمومی staging دیگر برای آزمایش لازم نیست، پس از تأیید مالک، workers.dev آن غیرفعال شود. فعلاً به‌دلیل احتمال وابستگی کاربر/تست موجود، هیچ تنظیم live تغییر نکرده است.
