@@ -407,7 +407,7 @@ export default {
           return json({ error: error instanceof Error ? error.message : "invalid_filter" }, 400);
         }
       }
-      const configDispositionMatch = /^\\/api\\/v1\\/admin\\/configs\\/([a-f0-9-]+)\\/status$/.exec(url.pathname);
+      const configDispositionMatch = /^\/api\/v1\/admin\/configs\/([a-f0-9-]+)\/status$/.exec(url.pathname);
       if (request.method === "POST" && configDispositionMatch) {
         let body: Record<string, unknown>;
         try { body = await readJsonObject(request, 2048); }
