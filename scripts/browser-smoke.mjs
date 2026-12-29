@@ -56,6 +56,7 @@ try {
   });
   page.on("pageerror", error => pageErrors.push(error.message));
 
+  await page.route("**/favicon.ico", route => route.fulfill({ status: 204, body: "" }));
   const response = await page.goto(base + "/", { waitUntil: "networkidle" });
   assert.equal(response?.status(), 200);
   assert.match(await page.title(), /AZADV2RAY/);
