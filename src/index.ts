@@ -62,6 +62,28 @@ a{color:#9bc5ff}button:focus,input:focus,textarea:focus{outline:3px solid #facc1
     <div class="actions"><button id="refresh" class="secondary">به‌روزرسانی منابع</button><button id="logout" class="danger">خروج امن</button></div>
     <h2>نمای کلی سامانه</h2><div id="overview" class="grid"></div><h2>مدیریت منابع</h2><p class="muted">منابع فقط پس از ثبت مدرک مجوز و تأیید مدیر اصلی قابل فعال‌سازی‌اند.</p>
     <div id="sources"></div><h2>کشورها</h2><div id="countries"></div><h2>کانفیگ‌های نیازمند بررسی</h2><div id="configs"></div>
+    <h2>مدیریت کاربران</h2>
+    <form id="createUserForm" class="source">
+      <label for="newUserEmail">ایمیل کاربر</label><input id="newUserEmail" type="email" required>
+      <label for="newUserPassword">رمز اولیه (حداقل ۱۲ کاراکتر)</label><input id="newUserPassword" type="password" minlength="12" required>
+      <label for="newUserRole">نقش</label><select id="newUserRole"><option value="user">کاربر</option><option value="admin">مدیر</option></select>
+      <label for="newUserStatus">وضعیت</label><select id="newUserStatus"><option value="pending">در انتظار تأیید</option><option value="active">فعال</option></select>
+      <button type="submit">ایجاد کاربر</button>
+    </form><div id="users"></div>
+    <h2>مدیریت اشتراک‌ها</h2>
+    <form id="createSubscriptionForm" class="source">
+      <label for="subUserId">کاربر</label><select id="subUserId" required></select>
+      <label for="subFormat">قالب خروجی</label><select id="subFormat"><option value="txt">متن</option><option value="base64">Base64</option><option value="json">JSON</option></select>
+      <label for="subMax">حداکثر کانفیگ</label><input id="subMax" type="number" min="1" max="500" value="50" required>
+      <label for="subExpiry">تاریخ انقضا (اختیاری)</label><input id="subExpiry" type="datetime-local">
+      <button type="submit">ساخت اشتراک</button>
+    </form><div id="newSubscription" class="status hidden"></div><div id="subscriptions"></div>
+    <h2>امنیت حساب</h2>
+    <form id="changePasswordForm" class="source">
+      <label for="currentPassword">رمز فعلی</label><input id="currentPassword" type="password" required>
+      <label for="newPassword">رمز جدید</label><input id="newPassword" type="password" minlength="12" required>
+      <button type="submit">تغییر رمز عبور</button>
+    </form>
   </div>
 </section>
 <footer class="muted"><small>اعتبار ساختاری کانفیگ به معنی اتصال سالم نیست. هیچ کانفیگی بدون آزمون مستقل سالم اعلام نمی‌شود.</small></footer>
@@ -134,6 +156,41 @@ async function loadConfigs(){
     card.append(title,meta);container.append(card);
   });
 }
+async function loadUsers(){
+  const data=await api("/api/v1/admin/users",{method:"GET",headers:{}});
+  const container=document.getElementById("users");container.replaceChildren();
+  const select=document.getElementById("subUserId");select.replaceChildren();
+  data.users.forEach(user=>{
+    const option=document.createElement("option");option.value=user.id;option.textContent=user.email+" ("+user.status+")";select.append(option);
+    const card=document.createElement("article");card.className="source";
+    const title=document.createElement("h3");title.textContent=user.email;
+    const meta=document.createElement("small");meta.textContent="نقش: "+user.role+" | وضعیت: "+user.status;
+    card.append(title,meta);
+    if(user.role!=="owner"){
+      const next=user.status==="active"?"blocked":"active";
+      card.append(button(next==="active"?"فعال‌سازی":"مسدودسازی",async()=>{
+        try{await api("/api/v1/admin/users/"+user.id+"/status",{method:"POST",body:JSON.stringify({status:next})});await loadUsers();status("وضعیت کاربر تغییر کرد.");}
+        catch(e){status(e.message);}
+      },"danger"));
+    }
+    container.append(card);
+  });
+}
+async function loadSubscriptions(){
+  const data=await api("/api/v1/admin/subscriptions",{method:"GET",headers:{}});
+  const container=document.getElementById("subscriptions");container.replaceChildren();
+  data.subscriptions.forEach(item=>{
+    const card=document.createElement("article");card.className="source";
+    const title=document.createElement("h3");title.textContent=item.email+" | "+item.format.toUpperCase();
+    const meta=document.createElement("small");meta.textContent="حداکثر: "+item.max_configs+" | انقضا: "+(item.expires_at||"بدون انقضا")+" | "+(item.revoked_at?"لغوشده":"فعال");
+    card.append(title,meta);
+    if(!item.revoked_at)card.append(button("لغو اشتراک",async()=>{
+      try{await api("/api/v1/admin/subscriptions/"+item.id+"/revoke",{method:"POST",body:"{}"});await loadSubscriptions();status("اشتراک لغو شد.");}
+      catch(e){status(e.message);}
+    },"danger"));
+    container.append(card);
+  });
+}
 async function showSession(){
   try{
     const data=await api("/api/v1/auth/me",{method:"GET",headers:{}});
@@ -141,7 +198,7 @@ async function showSession(){
     document.getElementById("auth").classList.add("hidden");
     document.getElementById("dashboard").classList.remove("hidden");
     status("ورود موفق. نقش: "+data.user.role);
-    await Promise.all([loadSources(),loadOverview(),loadCountries(),loadConfigs()]);
+    await Promise.all([loadSources(),loadOverview(),loadCountries(),loadConfigs(),loadUsers(),loadSubscriptions()]);
   }catch{
     document.getElementById("auth").classList.remove("hidden");
     document.getElementById("dashboard").classList.add("hidden");
@@ -161,7 +218,30 @@ document.getElementById("bootstrapForm").addEventListener("submit",async event=>
     status("مدیر اصلی ایجاد شد. اکنون با ایمیل و رمز عبور وارد شوید.");
   }catch(e){status(e.message);}
 });
-document.getElementById("refresh").addEventListener("click",()=>Promise.all([loadSources(),loadOverview(),loadCountries(),loadConfigs()]).then(()=>status("پنل به‌روزرسانی شد.")).catch(e=>status(e.message)));
+document.getElementById("createUserForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  try{
+    await api("/api/v1/admin/users",{method:"POST",body:JSON.stringify({email:document.getElementById("newUserEmail").value,password:document.getElementById("newUserPassword").value,role:document.getElementById("newUserRole").value,status:document.getElementById("newUserStatus").value})});
+    document.getElementById("newUserPassword").value="";await loadUsers();status("کاربر ایجاد شد.");
+  }catch(e){status(e.message);}
+});
+document.getElementById("createSubscriptionForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  try{
+    const expiry=document.getElementById("subExpiry").value;
+    const result=await api("/api/v1/admin/subscriptions",{method:"POST",body:JSON.stringify({userId:document.getElementById("subUserId").value,format:document.getElementById("subFormat").value,maxConfigs:Number(document.getElementById("subMax").value),expiresAt:expiry?new Date(expiry).toISOString():null})});
+    const box=document.getElementById("newSubscription");box.classList.remove("hidden");box.textContent="آدرس اشتراک (این توکن فقط همین بار نمایش داده می‌شود): "+location.origin+result.subscription.urlPath;
+    await loadSubscriptions();status("اشتراک ساخته شد. آدرس را در جای امن کپی کنید.");
+  }catch(e){status(e.message);}
+});
+document.getElementById("changePasswordForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  try{
+    await api("/api/v1/auth/change-password",{method:"POST",body:JSON.stringify({currentPassword:document.getElementById("currentPassword").value,newPassword:document.getElementById("newPassword").value})});
+    document.getElementById("currentPassword").value="";document.getElementById("newPassword").value="";status("رمز عبور تغییر کرد و نشست فعلی تمدید شد.");
+  }catch(e){status(e.message);}
+});
+document.getElementById("refresh").addEventListener("click",()=>Promise.all([loadSources(),loadOverview(),loadCountries(),loadConfigs(),loadUsers(),loadSubscriptions()]).then(()=>status("پنل به‌روزرسانی شد.")).catch(e=>status(e.message)));
 document.getElementById("logout").addEventListener("click",async()=>{try{await api("/api/v1/auth/logout",{method:"POST",body:"{}"});}catch{}window.azadv2rayRole="";await showSession();});
 showSession();
 </script></body></html>`;
