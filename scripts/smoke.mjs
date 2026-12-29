@@ -1,7 +1,14 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 
 const base = "http://127.0.0.1:8787";
+const migration = spawnSync("npx", ["wrangler", "d1", "migrations", "apply", "azadv2ray-staging-db", "--local", "--config", "wrangler.jsonc"], {
+  encoding: "utf8",
+  env: { ...process.env, CI: "1" }
+});
+if (migration.status !== 0) {
+  throw new Error("Local D1 migration failed.\\n" + migration.stdout + "\\n" + migration.stderr);
+}
 const child = spawn("npx", ["wrangler", "dev", "--local", "--ip", "127.0.0.1", "--port", "8787"], {
   stdio: ["ignore", "pipe", "pipe"],
   env: { ...process.env, CI: "1" }
@@ -39,7 +46,7 @@ try {
   }
 
   const sources = await request("/api/v1/sources");
-  if (!sources.ok) throw new Error("Public sources route failed: HTTP " + sources.status);
+  if (!sources.ok) throw new Error("Public sources route failed: HTTP " + sources.status + "\\n" + await sources.text() + "\\n" + logs);
   await sources.json();
 
   console.log("PASS: health + local D1 binding + panel root + public sources");
