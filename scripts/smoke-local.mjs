@@ -92,6 +92,95 @@ try {
   }
   await expectStatus("/api/v1/admin/bootstrap", bootstrapRequest, 429);
 
+  const bootstrapSuccess = await expectStatus("/api/v1/admin/bootstrap", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-bootstrap-token": bootstrapSecret
+    },
+    body: JSON.stringify({
+      email: "ci-owner@example.invalid",
+      password: "ci-only-owner-password-strong"
+    })
+  }, 201);
+  assert.ok((await bootstrapSuccess.json()).userId);
+
+  const ownerLogin = await expectStatus("/api/v1/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      email: "ci-owner@example.invalid",
+      password: "ci-only-owner-password-strong"
+    })
+  }, 200);
+  let ownerCookie = (ownerLogin.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
+  assert.ok(ownerCookie.startsWith("__Host-azadv2ray_session="));
+  await expectStatus("/api/v1/auth/me", {
+    headers: { cookie: ownerCookie }
+  }, 200);
+
+  await expectStatus("/api/v1/admin/users", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      cookie: ownerCookie,
+      origin: "https://attacker.invalid"
+    },
+    body: JSON.stringify({
+      email: "csrf-attack@example.invalid",
+      password: "ci-only-user-password",
+      role: "user",
+      status: "pending"
+    })
+  }, 403);
+
+  const createdUser = await expectStatus("/api/v1/admin/users", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      cookie: ownerCookie,
+      origin: base
+    },
+    body: JSON.stringify({
+      email: "csrf-allowed@example.invalid",
+      password: "ci-only-user-password",
+      role: "user",
+      status: "pending"
+    })
+  }, 201);
+  assert.ok((await createdUser.json()).userId);
+
+  const changedPassword = await expectStatus("/api/v1/auth/change-password", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      cookie: ownerCookie,
+      origin: base
+    },
+    body: JSON.stringify({
+      currentPassword: "ci-only-owner-password-strong",
+      newPassword: "ci-only-owner-password-rotated"
+    })
+  }, 200);
+  ownerCookie = (changedPassword.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
+  assert.ok(ownerCookie.startsWith("__Host-azadv2ray_session="));
+  await expectStatus("/api/v1/auth/me", {
+    headers: { cookie: ownerCookie }
+  }, 200);
+
+  await expectStatus("/api/v1/auth/logout", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      cookie: ownerCookie,
+      origin: base
+    },
+    body: "{}"
+  }, 200);
+  await expectStatus("/api/v1/auth/me", {
+    headers: { cookie: ownerCookie }
+  }, 401);
+
   const loginRequest = {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -102,7 +191,7 @@ try {
   }
   await expectStatus("/api/v1/auth/login", loginRequest, 429);
 
-  console.log("PASS: isolated local D1 migrations, Worker HTTP, nonce CSP, auth guards, bootstrap lockout and IP-wide login throttling");
+  console.log("PASS: isolated local D1 migrations, Worker HTTP, nonce CSP, valid-session CSRF, bootstrap/login lockouts, owner lifecycle and IP-wide login throttling");
 } finally {
   if (child && child.exitCode === null) {
     child.kill("SIGTERM");
