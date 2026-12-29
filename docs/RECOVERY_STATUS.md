@@ -136,3 +136,15 @@
 - سه منبع D1 به‌صورت فقط‌خواندنی بررسی شدند: AzadNet Clash و Proxy Atlas با `license_status=unknown` و ZEUS با `restricted`؛ هر سه `enabled=0` و `license_evidence=NULL` هستند.
 - نتیجه query ابری `changed_db=false` و `rows_written=0` بود. هیچ منبعی فعال یا تغییری در رکوردها ایجاد نشد.
 - پیشنهاد امنیتی: اگر URL عمومی staging دیگر برای آزمایش لازم نیست، پس از تأیید مالک، workers.dev آن غیرفعال شود. فعلاً به‌دلیل احتمال وابستگی کاربر/تست موجود، هیچ تنظیم live تغییر نکرده است.
+
+## نتیجه آخرین اجرای CI - 2026-12-29 (تکمیلی)
+
+اجرای GitHub Actions با شناسه 52582649698 روی شاخه ممیزی با نتیجه **success** پایان یافت:
+- checkout و setup-node: موفق.
+- نصب قطعی وابستگی‌ها با npm ci: موفق.
+- بررسی نسخه Wrangler و npm audit با سطح high: موفق.
+- اسکریپت check و کنترل امنیتی ایستا: موفق.
+- 17 تست واحد شامل تست‌های hardening parser و source discovery: موفق.
+- smoke test محلی Worker و D1: موفق.
+
+این نتیجه فقط بازسازی محلی و ایزوله را تأیید می‌کند. امنیت production، مرورگر واقعی، CSRF با نشست معتبر و سازگاری سورس اصلی را تأیید نمی‌کند.
