@@ -39,7 +39,7 @@ describe("Worker HTTP boundary", () => {
     const response = await call("/api/v1/admin/users", {
       method: "POST",
       headers: {
-        cookie: "azadv2ray_session=opaque-session-token-value",
+        cookie: "__Host-azadv2ray_session=opaque-session-token-value",
         origin: "https://attacker.example",
         "content-type": "application/json"
       },
@@ -52,7 +52,7 @@ describe("Worker HTTP boundary", () => {
   it("rejects authenticated state changes when the Origin header is absent", async () => {
     const response = await call("/api/v1/auth/logout", {
       method: "POST",
-      headers: { cookie: "azadv2ray_session=opaque-session-token-value" },
+      headers: { cookie: "__Host-azadv2ray_session=opaque-session-token-value" },
       body: "{}"
     }, fakeEnv(null, true));
     expect(response.status).toBe(403);
