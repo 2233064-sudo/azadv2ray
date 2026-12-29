@@ -30,7 +30,7 @@
 - ذخیره کانفیگ‌ها با وضعیت `review`؛ هیچ parse موفقی به معنی اتصال سالم نیست.
 - صدور و لغو Subscription با توکن تصادفی و hash ذخیره‌شده؛ خروجی فقط کانفیگ‌های `healthy` و کشورهای فعال را ارائه می‌دهد.
 - CI: TypeScript، Vitest، Wrangler dry-run، artifact و شاخه ایزوله `build/staging-bundle`.
-- آخرین مجموعه آزمون قبل از انتشار: 7 فایل تست و 25 آزمون؛ typecheck و build موفق.
+- آخرین مجموعه آزمون قبل از انتشار: 10 فایل تست و 26 آزمون؛ typecheck و build موفق.
 - GitHub Actions یک HTTP smoke test برای صفحه، health/D1، صفر بودن publishable sources و محافظت API مدیر اجرا کرده است. اجرای smoke پس از آخرین انتشار نیز در جریان تأیید است.
 
 ## وضعیت منابع
