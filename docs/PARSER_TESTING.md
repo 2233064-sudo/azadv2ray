@@ -21,3 +21,7 @@ Fixtures use reserved example domains and synthetic credentials only. No real pr
 ## Required next step
 
 Recover the original TypeScript repository or reconstruct the full application modules with explicit review. Then compare parser behavior against this isolated reference and expand tests for IPv6, percent-encoded credentials, malformed encodings, YAML/JSON source formats, and adversarial input before any runtime integration.
+
+## Source discovery reference
+
+`recovery/source-reference.mjs` و `tests/source-discovery.test.mjs` بخش‌های خالص allowlist، پسوندهای مجاز، استخراج country code از مسیر و اولویت‌بندی فایل‌ها را از bundle بازسازی می‌کنند. پنج تست دیگر به CI افزوده شده‌اند. این ماژول نیز test-only است و به Worker متصل نیست.
