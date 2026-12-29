@@ -96,3 +96,51 @@ GitHub Actions run `52534383094` (quality, dependency audit, post-deploy v17 smo
 هیچ منبعی بدون مجوز روشن فعال نمی‌شود؛ هیچ کانفیگی بدون تست اتصال مجاز healthy نمی‌شود؛ هیچ Cron یا sync خودکاری تا تکمیل و آزمون منطق فعال نمی‌شود؛ و هیچ نسخه‌ای به production نمی‌رود تا تمام موانع بالا بسته شوند.
 
 **وضعیت فعلی: staging نسخه 17 منتشر شده؛ CI با 68 آزمون موفق و npm audit با صفر آسیب‌پذیری است؛ bootstrap واقعی، مجوز منابع و health check واقعی هنوز تکمیل نشده‌اند. پروژه هنوز آماده بهره‌برداری عمومی یا انتشار Production نیست.**
+
+## بازبینی سورس و اصلاحات امنیتی شاخه ممیزی - 2026-12-29
+
+### تأیید سورس اصلی
+
+شاخه develop/foundation دارای سورس TypeScript ماژولار، migrationهای تاریخی، تست‌های Vitest و workflow ساخت است. مقایسه GitHub بین commit سورس منتشرشده d5a6e5d5dfe24cd940f5369b7ed68e1827e5df5b و head شاخه توسعه 4f4ef1645e09abadbc199bf8706ae6b3739af43e نشان داد دو commit جلوتر است و تنها فایل تغییرکرده docs/IMPLEMENTATION_STATUS.md بوده است. بنابراین سورس برنامه در شاخه توسعه با سورس build منتشرشده برای Worker نسخه 17 هم‌تراز است؛ ادعای قبلیِ «عدم وجود سورس اصلی در تمام شاخه‌ها» اصلاح می‌شود. شاخه main همچنان baseline قبلی را دارد و تغییر نکرده است.
+
+### شواهد CI پیش از ممیزی
+
+Run 52534555812 روی commit 4f4ef1645e09abadbc199bf8706ae6b3739af43e با موفقیت کامل شد:
+- TypeScript typecheck: موفق.
+- 20 فایل تست و 68 آزمون: موفق.
+- npm audit: صفر آسیب‌پذیری high/critical.
+- Wrangler dry-run build و تولید artifact: موفق.
+- smoke test HTTP روی Worker staging نسخه 17: موفق.
+- انتشار artifact در شاخه جداگانه build/staging-bundle: موفق.
+
+این CI نسخه جدید را روی Worker مستقر نکرد؛ smoke test فقط نسخه‌ای را بررسی کرد که از قبل روی staging قرار داشت.
+
+### اصلاحات شاخه audit/foundation-review-2026-12-29
+
+این شاخه از develop/foundation ساخته شده و شامل اصلاحات زیر است:
+- CSP برای هر پاسخ HTML nonce تصادفی مجزا می‌سازد؛ script و style فقط با nonce اجرا می‌شوند و unsafe-inline حذف شده است.
+- bootstrap مالک با جدول موجود auth_rate_limits محدود شده است: پنج توکن اشتباه در پنجره ۱۵ دقیقه‌ای باعث مسدودی ۱۵ دقیقه‌ای همان IP می‌شود.
+- پاسخ bootstrap برای IP مسدودشده HTTP 429 می‌دهد.
+- تست‌های CSP nonce، یکتایی nonce، اعتبارسنجی ایمیل و rate limit اضافه شده‌اند.
+- پیکربندی پیش‌فرض Wrangler به Worker توسعه‌ای با D1 placeholder منتقل شده؛ شناسه D1 تولید از پیکربندی پیش‌فرض حذف شده است.
+- اسکریپت‌های deploy مستقیم staging و production حذف شده‌اند؛ build فقط dry-run است.
+- GitHub Actions به SHA ثابت pin شده‌اند و CI شاخه‌های audit/** را نیز بررسی می‌کند.
+
+آخرین اجرای CI روی commit eede6a82ad30c845ad5cc204def8eaa1c9104f25 با نتیجه success پایان یافت:
+- 20 فایل تست و 71 آزمون: موفق.
+- TypeScript: موفق.
+- npm audit: صفر آسیب‌پذیری high/critical.
+- release safety gate: موفق.
+- Wrangler dry-run build: موفق.
+- انتشار artifact و smoke staging در این شاخه عمداً skipped شدند؛ هیچ deploy انجام نشد.
+
+**نکته حیاتی:** اصلاحات CSP و bootstrap فقط در شاخه ممیزی هستند و هنوز روی Worker زنده نسخه 17 اعمال نشده‌اند. تا زمان استقرار کنترل‌شده این نسخه و تست مرورگر واقعی، Secret bootstrap را تنظیم نکنید و حساب مالک نسازید.
+
+### وضعیت امنیت و انتشار
+
+- Worker staging موجود همچنان نسخه 17 است؛ هیچ deploy یا تغییر binding انجام نشده است.
+- D1 staging و D1 production در این عملیات فقط خوانده شده‌اند؛ هیچ write، migration، restore یا حذف انجام نشده است.
+- Worker production ایجاد یا منتشر نشده است.
+- مخزن GitHub در حال حاضر public و شاخه‌های مشاهده‌شده بدون branch protection هستند. تصمیم private/public و حفاظت main باید پیش از انتشار نهایی گرفته شود.
+- منابع upstream همچنان غیرفعال‌اند؛ مجوز بازنشر برای هیچ‌یک به‌صورت قابل اتکا تکمیل نشده است.
+- health check واقعی اتصال پروکسی وجود ندارد؛ وضعیت structural review به معنی healthy نیست.
