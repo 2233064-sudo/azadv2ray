@@ -10,9 +10,128 @@ function json(data: unknown, status = 200, extraHeaders: Record<string, string> 
   return new Response(JSON.stringify(data), { status, headers: { ...JSON_HEADERS, ...extraHeaders } });
 }
 function html(): Response {
-  return new Response(`<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AZADV2RAY</title><style>
-  :root{font-family:Tahoma,Arial,sans-serif;color-scheme:light dark}body{margin:0;background:#101827;color:#eef3fb}main{max-width:900px;margin:32px auto;padding:20px}.card{background:#1b293b;border:1px solid #35445a;border-radius:16px;padding:20px;margin:12px 0}.muted{color:#aab8ca}.pill{display:inline-block;padding:6px 12px;border-radius:20px;background:#34445c}
-  </style><main><h1>AZADV2RAY CONTROL CENTER</h1><p class="muted">سامانه مدیریت منابع و Subscription</p><section class="card"><h2>وضعیت پایه سامانه</h2><p>رابط اولیه فعال است. این نسخه هنوز پنل مدیریتی عملیاتی یا احراز هویت مدیر ندارد.</p><span class="pill">Foundation / Not production-ready</span></section><section class="card"><h3>اصول ایمنی</h3><p>منابع فاقد مجوز غیرفعال هستند. اعتبار ساختاری URI به معنی اتصال سالم نیست. هیچ کانفیگ آزمایش‌نشده‌ای منتشر نمی‌شود.</p></section><p><a href="/api/v1/health">وضعیت API</a></p></main></html>`, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+  const page = `<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><title>AZADV2RAY | پنل مدیریت</title>
+<style>
+:root{font-family:Tahoma,Arial,sans-serif;color-scheme:dark;background:#0b1220;color:#f5f7fb;font-size:18px}
+*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#f5f7fb;line-height:1.7}
+main{width:min(980px,100%);margin:auto;padding:20px}
+h1{font-size:clamp(25px,5vw,36px);margin:8px 0}h2{font-size:24px;margin:0 0 12px}
+p{margin:8px 0}.muted{color:#bdc9da}.card{background:#152238;border:1px solid #34445f;border-radius:16px;padding:20px;margin:16px 0}
+input,textarea,button{font:inherit;border-radius:10px;width:100%;padding:13px;margin:6px 0}
+input,textarea{background:#0d1728;color:#fff;border:1px solid #62728c}
+button{border:0;background:#2563eb;color:#fff;font-weight:bold;cursor:pointer;min-height:50px}
+button.secondary{background:#34445f}button.danger{background:#9f3030}
+label{display:block;font-weight:bold;margin-top:8px}.status{padding:10px;border-radius:10px;background:#243550;margin:12px 0;white-space:pre-wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.source{border:1px solid #465a78;border-radius:12px;padding:14px;margin:12px 0;background:#101c30}
+.source h3{margin:0 0 6px;font-size:21px;overflow-wrap:anywhere}
+small{color:#c3cede;overflow-wrap:anywhere}.hidden{display:none!important}
+.actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+a{color:#9bc5ff}button:focus,input:focus,textarea:focus{outline:3px solid #facc15;outline-offset:2px}
+</style></head>
+<body><main>
+<header><h1>AZADV2RAY</h1><p class="muted">مرکز مدیریت منابع و کانفیگ‌ها</p></header>
+<div id="status" class="status" role="status" aria-live="polite">در حال بررسی وضعیت سامانه…</div>
+<section id="auth" class="grid">
+  <div class="card"><h2>ورود مدیر</h2>
+    <form id="loginForm">
+      <label for="email">ایمیل مدیر</label><input id="email" type="email" autocomplete="username" required>
+      <label for="password">رمز عبور</label><input id="password" type="password" autocomplete="current-password" required>
+      <button type="submit">ورود امن</button>
+    </form>
+  </div>
+  <div class="card"><h2>راه‌اندازی مدیر اصلی</h2>
+    <p class="muted">فقط یک بار قابل انجام است. ابتدا راز یک‌بارمصرف را در Cloudflare به‌عنوان Secret با نام <b>ADMIN_BOOTSTRAP_TOKEN</b> تنظیم کنید.</p>
+    <form id="bootstrapForm">
+      <label for="bootstrapEmail">ایمیل مدیر اصلی</label><input id="bootstrapEmail" type="email" required>
+      <label for="bootstrapPassword">رمز عبور حداقل ۱۲ کاراکتر</label><input id="bootstrapPassword" type="password" minlength="12" required>
+      <label for="bootstrapToken">راز یک‌بارمصرف Cloudflare</label><input id="bootstrapToken" type="password" autocomplete="off" required>
+      <button type="submit">ایجاد مدیر اصلی</button>
+    </form>
+  </div>
+</section>
+<section id="dashboard" class="hidden">
+  <div class="card">
+    <div class="actions"><button id="refresh" class="secondary">به‌روزرسانی منابع</button><button id="logout" class="danger">خروج امن</button></div>
+    <h2>مدیریت منابع</h2><p class="muted">منابع فقط پس از ثبت مدرک مجوز و تأیید مدیر اصلی قابل فعال‌سازی‌اند.</p>
+    <div id="sources"></div>
+  </div>
+</section>
+<footer class="muted"><small>اعتبار ساختاری کانفیگ به معنی اتصال سالم نیست. هیچ کانفیگی بدون آزمون مستقل سالم اعلام نمی‌شود.</small></footer>
+</main>
+<script>
+const statusBox=document.getElementById("status");
+function status(message){statusBox.textContent=message;}
+async function api(path,options){
+  const response=await fetch(path,{credentials:"same-origin",...options,headers:{"content-type":"application/json",...(options&&options.headers||{})}});
+  let data={};try{data=await response.json();}catch{}
+  if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
+  return data;
+}
+function button(label,action,kind){
+  const el=document.createElement("button");el.type="button";el.textContent=label;if(kind)el.className=kind;el.addEventListener("click",action);return el;
+}
+async function loadSources(){
+  const data=await api("/api/v1/admin/sources");
+  const container=document.getElementById("sources");container.replaceChildren();
+  for(const source of data.sources){
+    const card=document.createElement("article");card.className="source";
+    const title=document.createElement("h3");title.textContent=source.name+" ("+source.id+")";card.append(title);
+    const meta=document.createElement("small");meta.textContent=source.repository+" | وضعیت مجوز: "+source.license_status+" | فعال: "+(source.enabled?"بله":"خیر");card.append(meta);
+    const evidence=document.createElement("p");evidence.textContent="مدرک مجوز: "+(source.license_evidence||"ثبت نشده");card.append(evidence);
+    const actions=document.createElement("div");actions.className="actions";
+    if(window.azadv2rayRole==="owner"){
+      const field=document.createElement("textarea");field.rows=2;field.placeholder="شرح یا نشانی مدرک اجازه کتبی را وارد کنید";card.append(field);
+      actions.append(button("ثبت تأیید مجوز",async()=>{try{await api("/api/v1/admin/sources/"+encodeURIComponent(source.id)+"/license",{method:"POST",body:JSON.stringify({evidence:field.value})});status("مجوز ثبت شد؛ منبع همچنان غیرفعال است.");await loadSources();}catch(e){status(e.message);}}));
+    }
+    actions.append(button(source.enabled?"غیرفعال‌سازی":"فعال‌سازی",async()=>{try{await api("/api/v1/admin/sources/"+encodeURIComponent(source.id)+"/enable",{method:"POST",body:JSON.stringify({enabled:!source.enabled})});status("وضعیت منبع به‌روزرسانی شد.");await loadSources();}catch(e){status(e.message);}}));
+    actions.append(button("همگام‌سازی",async()=>{try{const result=await api("/api/v1/admin/sources/"+encodeURIComponent(source.id)+"/sync",{method:"POST",body:"{}"});status("همگام‌سازی تمام شد. کشف: "+result.discovered+" | ثبت جدید: "+result.inserted);}catch(e){status(e.message);}}));
+    card.append(actions);container.append(card);
+  }
+  if(!data.sources.length)container.textContent="هنوز منبعی ثبت نشده است.";
+}
+async function showSession(){
+  try{
+    const data=await api("/api/v1/auth/me",{method:"GET",headers:{}});
+    window.azadv2rayRole=data.user.role;
+    document.getElementById("auth").classList.add("hidden");
+    document.getElementById("dashboard").classList.remove("hidden");
+    status("ورود موفق. نقش: "+data.user.role);
+    await loadSources();
+  }catch{
+    document.getElementById("auth").classList.remove("hidden");
+    document.getElementById("dashboard").classList.add("hidden");
+    status("برای ورود، حساب مدیر لازم است. اگر اولین بار است، مدیر اصلی را راه‌اندازی کنید.");
+  }
+}
+document.getElementById("loginForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  try{await api("/api/v1/auth/login",{method:"POST",body:JSON.stringify({email:document.getElementById("email").value,password:document.getElementById("password").value})});document.getElementById("password").value="";await showSession();}
+  catch(e){status(e.message);}
+});
+document.getElementById("bootstrapForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  try{
+    await api("/api/v1/admin/bootstrap",{method:"POST",headers:{"x-bootstrap-token":document.getElementById("bootstrapToken").value},body:JSON.stringify({email:document.getElementById("bootstrapEmail").value,password:document.getElementById("bootstrapPassword").value})});
+    document.getElementById("bootstrapToken").value="";document.getElementById("bootstrapPassword").value="";
+    status("مدیر اصلی ایجاد شد. اکنون با ایمیل و رمز عبور وارد شوید.");
+  }catch(e){status(e.message);}
+});
+document.getElementById("refresh").addEventListener("click",()=>loadSources().then(()=>status("فهرست منابع به‌روزرسانی شد.")).catch(e=>status(e.message)));
+document.getElementById("logout").addEventListener("click",async()=>{try{await api("/api/v1/auth/logout",{method:"POST",body:"{}"});}catch{}window.azadv2rayRole="";await showSession();});
+showSession();
+</script></body></html>`;
+  return new Response(page, { headers: {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer",
+    "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+  }});
 }
 
 export default {
