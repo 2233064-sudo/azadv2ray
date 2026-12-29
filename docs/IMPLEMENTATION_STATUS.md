@@ -9,7 +9,9 @@
   - Production: `azadv2ray-db`
   - Staging: `azadv2ray-staging-db`
 - Migrationهای پایه، احراز هویت، شواهد مجوز و محدودیت تک‌مالک روی هر دو دیتابیس اعمال شده‌اند.
-- Worker جدید `azadv2ray-staging` در 2026-12-29 با bundle کامپایل‌شده از commit `145fcbaf` و GitHub Actions run `52524975284` منتشر شد. این bundle شامل API موجودی فایل‌های منبع و پنل نمایش آن است. smoke مربوط به آن run به دلیل قدیمی بودن نسخه staging پیش از deploy شکست خورد؛ پس از آن bundle همان commit مستقر شد و smoke پس از deploy در run `52525268531` با موفقیت اجرا شد.
+- Worker جدید `azadv2ray-staging` پس از اجرای CI موفق `52527513215`، در 2026-12-29 با bundle دقیق commit `90afc3e196f62a8ade1929160664d307f116abbf` منتشر شد؛ نسخه Worker شماره 10 با tag برابر `source-90afc3e`. این نسخه شامل محافظت Same-Origin برای درخواست‌های POST دارای نشست و تمام قابلیت‌های شاخه توسعه است.
+- Bindingهای Worker نسخه 10 بررسی شدند: `DB` فقط به D1 آزمایشی متصل است، `APP_ENV=staging`، نام عمومی AZADV2RAY STAGING و observability فعال. هیچ secret روی Worker staging تعریف نشده است؛ بنابراین bootstrap مدیر هنوز قابل انجام نیست.
+- smoke test اجراشده در run `52527513215` قبل از deploy نسخه 10 موفق بود؛ اجرای مجدد smoke پس از deploy نسخه 10 هنوز لازم است.
 - Worker آزمایشی: https://azadv2ray-staging.tir140412.workers.dev
 - Bindingها پس از انتشار بررسی شده‌اند: `DB` به دیتابیس staging، `APP_ENV=staging` و نام عمومی AZADV2RAY STAGING.
 - Workers.dev فعال است؛ observability فعال است.
@@ -42,8 +44,13 @@
 - هیچ کانفیگ وارد D1 نشده و هیچ کانفیگی `healthy` نیست.
 - کشور اولیه `ZZ` است؛ فهرست کشورها هنگام sync مجاز از مسیر فایل‌ها تکمیل می‌شود.
 
+## پشتیبان‌گیری و بازیابی
+- هر دو D1 روی storage subsystem با `version=production` هستند و Cloudflare D1 Time Travel به‌صورت خودکار فعال است؛ طبق مستند رسمی Cloudflare، بازه بازیابی 7 روز در Workers Free و 30 روز در Workers Paid است و خود Time Travel هزینه اضافه ندارد.
+- در 2026-12-29 یک SQL export از هر دو D1 با وضعیت complete ایجاد شد؛ لینک‌های امضاشده موقت‌اند و در مخزن ذخیره نشده‌اند. هنوز restore آزمایشی روی دیتابیس جداگانه انجام نشده است.
+- هیچ restore یا عملیات مخرب روی Production اجرا نشده است.
+
 ## موارد باقی‌مانده پیش از بهره‌برداری نهایی
-1. اجرای HTTP smoke test پس از آخرین deployment و تست کامل bootstrap/login/logout/change-password، APIهای مدیریتی و Subscription با حساب آزمایشی.
+1. اجرای HTTP smoke test پس از deploy نسخه 10 و تست کامل bootstrap/login/logout/change-password، APIهای مدیریتی و Subscription با حساب آزمایشی.
 2. تنظیم Secret `ADMIN_BOOTSTRAP_TOKEN` در Cloudflare Secret Manager و ایجاد حساب owner توسط مالک پروژه. Secret در GitHub یا کد قرار نگیرد.
 3. ثبت سند اجازه کتبی/مجوز برای هر منبع و فعال‌سازی جداگانه فقط پس از بررسی حقوق داده‌های ثالث.
 4. اجرای sync محدود روی یک منبع مجاز، کنترل inventory، country mapping، dedup، provenance و rollback.
