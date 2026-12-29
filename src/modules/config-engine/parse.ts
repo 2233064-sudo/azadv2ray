@@ -8,7 +8,9 @@ export function parseConfigUri(input: string): ParsedConfig {
   if (value.length < 8 || value.length > 8192) throw new Error("URI length outside allowed bounds");
   const match = /^([a-z][a-z0-9+.-]*):\/\//i.exec(value);
   if (!match) throw new Error("Missing URI scheme");
-  const protocol = match[1].toLowerCase() as SupportedProtocol;
+  const scheme = match[1];
+  if (!scheme) throw new Error("Missing URI scheme");
+  const protocol = scheme.toLowerCase() as SupportedProtocol;
   if (!ALLOWED.has(protocol)) throw new Error("Unsupported protocol");
   if (protocol === "vmess" || protocol === "ss") {
     const payload = value.slice(value.indexOf("://") + 3).split(/[?#]/)[0];
