@@ -7,7 +7,7 @@
 - [x] محدودسازی bootstrap پس از پنج تلاش ناموفق در 15 دقیقه.
 - [x] محدودیت login مستقل برای IP و IP+ایمیل.
 - [x] تست‌های جدید CSP، bootstrap و login rate limiting؛ مجموع 73 آزمون موفق.
-- [x] ایزوله‌سازی پیکربندی پیش‌فرض Wrangler از D1 production.
+- [x] ایزوله‌سازی پیکربندی پیش‌فرض و env.staging از Worker/D1های زنده با placeholder.
 - [x] حذف اسکریپت‌های deploy مستقیم تا زمان تأیید انتشار.
 - [x] GitHub Actions در workflow ممیزی به SHA ثابت pin شده‌اند.
 - [x] release safety gate و build dry-run موفق.
