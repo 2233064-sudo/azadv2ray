@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run && node scripts/release-safety-check.mjs",
     "test:watch": "vitest",
     "build": "wrangler deploy --dry-run --outdir=dist --env staging"
   },
