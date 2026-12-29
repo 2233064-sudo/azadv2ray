@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Env, SourceDefinition } from "../src/types";
+import type { Env } from "../src/types";
 import type { SourceDiscoveryResult } from "../src/modules/config-sources/discover";
 
 vi.mock("../src/modules/config-sources/discover", () => ({
