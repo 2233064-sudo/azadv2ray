@@ -66,7 +66,7 @@ export function parseConfigUri(input: string): ParsedConfig {
   if (!parsed.hostname || !parsed.port) throw new Error("Host and explicit port are required");
   const port = Number(parsed.port);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid port");
-  if (parsed.username === "" && protocol !== "http" && protocol !== "https" && protocol !== "socks") {
+  if (parsed.username === "" && !["http", "https", "socks", "socks4", "socks5", "socks5h"].includes(protocol)) {
     throw new Error("Required credential is missing");
   }
   return { protocol, uri: value, host: parsed.hostname, port };
