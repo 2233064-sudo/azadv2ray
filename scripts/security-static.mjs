@@ -1,0 +1,27 @@
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+
+const bundle = readFileSync(new URL("../recovery/worker.bundle.js", import.meta.url), "utf8");
+const checks = [
+  ["secure session cookie", /HttpOnly; Secure; SameSite=Strict; Path=\//],
+  ["same-origin POST protection", /same_origin_required/],
+  ["bounded JSON body parser", /async function readJsonObject\(request, maxBytes = 8192\)/],
+  ["bootstrap token minimum length", /configuredToken\.length < 32/],
+  ["source license fail-closed guard", /!source\.enabled \|\| source\.licenseStatus !== "approved"/],
+  ["private subscription cache policy", /no-store, private, max-age=0/],
+  ["subscription no-index policy", /noindex, nofollow, noarchive/],
+  ["protocol allowlist", /new Set\(\["vless", "trojan", "vmess", "ss", "socks", "socks4", "socks5", "socks5h", "http", "https"\]\)/]
+];
+for (const [name, pattern] of checks) {
+  assert.match(bundle, pattern, "Missing invariant: " + name);
+  console.log("PASS: " + name);
+}
+for (const [name, pattern] of [
+  ["eval", /\beval\s*\(/],
+  ["Function constructor", /new Function\s*\(/],
+  ["direct innerHTML assignment", /\.innerHTML\s*=/],
+  ["OS process execution", /child_process|Deno\.Command|Bun\.spawn/]
+]) {
+  assert.doesNotMatch(bundle, pattern, "Unexpected risky pattern: " + name);
+  console.log("PASS: no " + name);
+}
