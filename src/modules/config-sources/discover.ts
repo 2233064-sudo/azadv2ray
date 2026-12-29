@@ -21,6 +21,7 @@ export async function discoverConfigsFromSource(
   const files = await listRepositoryDataFiles(source.repository, source.branch, token);
   const discovered: DiscoveredConfig[] = [];
   for (const file of files.slice(0, MAX_FILES_PER_SYNC)) {
+    if (discovered.length >= 400) break;
     if (file.size < 1 || file.size > MAX_FILE_BYTES || !file.download_url) continue;
     const url = new URL(file.download_url);
     if (url.protocol !== "https:" || url.hostname !== "raw.githubusercontent.com") {
@@ -37,7 +38,8 @@ export async function discoverConfigsFromSource(
     const bytes = await response.arrayBuffer();
     if (bytes.byteLength > MAX_FILE_BYTES) continue;
     const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
-    for (const config of extractConfigUris(text)) {
+    for (const config of extractConfigUris(text, Math.min(500, 400 - discovered.length))) {
+      if (discovered.length >= 400) break;
       discovered.push({
         ...config,
         sourceId: source.id,
