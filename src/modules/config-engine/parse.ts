@@ -1,7 +1,7 @@
-export type SupportedProtocol = "vless" | "trojan" | "vmess" | "ss" | "socks" | "http" | "https";
+export type SupportedProtocol = "vless" | "trojan" | "vmess" | "ss" | "socks" | "socks4" | "socks5" | "socks5h" | "http" | "https";
 export interface ParsedConfig { protocol: SupportedProtocol; uri: string; host: string; port: number; }
 
-const ALLOWED = new Set<SupportedProtocol>(["vless", "trojan", "vmess", "ss", "socks", "http", "https"]);
+const ALLOWED = new Set<SupportedProtocol>(["vless", "trojan", "vmess", "ss", "socks", "socks4", "socks5", "socks5h", "http", "https"]);
 
 function decodeBase64(value: string): string {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
