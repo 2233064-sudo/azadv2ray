@@ -8,11 +8,11 @@
 
 - Worker آزمایشی: `azadv2ray-staging`
 - نشانی: https://azadv2ray-staging.tir140412.workers.dev
-- آخرین نسخه Worker: شماره 13، منتشرشده در 2026-12-29 ساعت 13:33:21 UTC
-- منبع bundle: commit `0ab9cfd4e094226ac5137de681872c52eeb52fe3`، tag: `source-0ab9cfd`
+- آخرین نسخه Worker: شماره 14، منتشرشده در 2026-12-29 ساعت 13:43:24 UTC
+- منبع bundle: commit `5b319b97fce821efbb6d479834c367e52a7853b7`، tag: `source-5b319b9`
 - Bindingها: `APP_ENV=staging`، `PUBLIC_APP_NAME=AZADV2RAY STAGING`، و فقط D1 آزمایشی `azadv2ray-staging-db`.
 - Observability فعال است. هیچ Secret روی Worker staging تعریف نشده؛ bootstrap مدیر هنوز قابل انجام نیست.
-- GitHub Actions run `52529566892` quality و smoke و انتشار artifact را موفق گذراند. پس از deploy نسخه 13، HTTP smoke test در run `52531730500` نیز موفق شد.
+- GitHub Actions run `52533206330` quality، smoke نسخه 13 و انتشار artifact را موفق گذراند. Worker نسخه 14 از artifact همان commit پس از موفقیت CI منتشر شد؛ smoke پس از deploy نسخه 14 هنوز باید اجرا شود.
 - Worker تولیدی منتشر نشده است. هیچ تغییری روی `main` انجام نشده است.
 - مخزن GitHub همچنان public است؛ خصوصی‌سازی تا پایان ممیزی و پیش از انتشار نهایی به تعویق افتاده است.
 
@@ -23,7 +23,7 @@
 - Production: `azadv2ray-db`, id `2db5d4a1-8171-40eb-8299-28f48fa84709`
 - Staging: `azadv2ray-staging-db`, id `ce755d26-add1-4a45-95a6-3f97786b7b7d`
 
-هر دو D1 از نوع `version=production` و دارای 17 جدول هستند. Migrationهای پایه، rate-limit، شواهد مجوز، محدودیت تک‌مالک و جلوگیری از همگام‌سازی همزمان اعمال شده‌اند. منابع در هر دو DB ثبت شده‌اند اما هیچ منبعی فعال نیست. در حال حاضر تعداد کاربران، کانفیگ‌ها و اشتراک‌های واقعی صفر است.
+هر دو D1 از نوع `version=production` و دارای 17 جدول هستند. Migrationهای پایه، rate-limit، شواهد مجوز، محدودیت تک‌مالک، جلوگیری از همگام‌سازی همزمان و غیرفعال‌سازی کشور نامشخص اعمال شده‌اند. مقدار `ZZ` در هر دو محیط با query مستقیم بررسی و `enabled=0` تأیید شد. منابع در هر دو DB ثبت شده‌اند اما هیچ منبعی فعال نیست. در حال حاضر تعداد کاربران، کانفیگ‌ها و اشتراک‌های واقعی صفر است.
 
 ## قابلیت‌های پیاده‌سازی‌شده در شاخه توسعه
 
@@ -42,21 +42,21 @@
 - کانفیگ‌های کشف‌شده فقط با وضعیت `review` ذخیره می‌شوند. هیچ parse موفقی به معنی اتصال سالم نیست.
 - مدیران می‌توانند کانفیگ‌های صف بررسی را به `quarantined` یا `invalid` منتقل کنند؛ هر تصمیم در audit log ثبت می‌شود و وضعیت `healthy` از این مسیر قابل انتخاب نیست.
 - تغییر وضعیت کشورها نیز با شناسه مدیر در audit log ثبت می‌شود.
-- Subscription با توکن تصادفی و ذخیره hash، قابل لغو و دارای انقضا؛ خروجی فقط کانفیگ‌های healthy از منابع فعال و دارای مجوز approved و کشورهای فعال را می‌پذیرد.
+- Subscription با توکن تصادفی و ذخیره hash، قابل لغو و دارای انقضا؛ خروجی فقط کانفیگ‌های healthy با سطح `public` از منابع فعال و دارای مجوز approved و کشورهای فعال را می‌پذیرد. کانفیگ VIP به فید عمومی راه پیدا نمی‌کند.
 - CI از `npm ci` و `package-lock.json` استفاده می‌کند، TypeScript، Vitest و Wrangler dry-run را اجرا و artifact را در شاخه ایزوله `build/staging-bundle` منتشر می‌کند. Dependabot هفتگی برای npm و GitHub Actions فعال است.
 
 ## آخرین آزمون‌های موفق
 
-GitHub Actions run `52531730500` (quality, dependency audit, post-deploy smoke and bundle publication all passed):
+GitHub Actions run `52533206330` (quality, dependency audit, smoke and bundle publication all passed before Worker v14 deploy):
 
 - 19 فایل تست
 - 66 آزمون موفق
 - npm audit: صفر آسیب‌پذیری؛ TypeScript موفق
 - `npm ci` موفق
 - Wrangler build موفق، bundle حدود 88 KiB و gzip حدود 20 KiB
-- smoke آزمایشی پس از deploy نسخه 13 موفق شد.
+- smoke آزمایشی پس از deploy نسخه 13 موفق شد؛ smoke نسخه 14 در انتظار است.
 
-آزمون‌های جدید شامل Same-Origin، محدودیت بدنه JSON، همگام‌سازی موفق/ناقص/همزمان، انقضای کانفیگ‌های فایل تغییرکرده/حذف‌شده، محدودیت مجوز منبع، فیلتر Subscription، قرنطینه/رد کانفیگ، audit کشورها و پروتکل‌های SOCKS هستند.
+آزمون‌های جدید شامل Same-Origin، محدودیت بدنه JSON، همگام‌سازی موفق/ناقص/همزمان، انقضای کانفیگ‌های فایل تغییرکرده/حذف‌شده، محدودیت مجوز منبع، فیلتر Subscription شامل سطح public، قرنطینه/رد کانفیگ، audit کشورها و پروتکل‌های SOCKS هستند.
 
 ## ممیزی منابع ثالث
 
@@ -84,7 +84,7 @@ GitHub Actions run `52531730500` (quality, dependency audit, post-deploy smoke a
 3. ثبت و بررسی سند کتبی اجازه ZEUS، یا ادامه کار بدون فعال‌کردن آن. منابع Proxy Atlas و AzadNet نیز تا تعیین حقوق بازنشر خاموش می‌مانند.
 4. اجرای sync محدود روی یک منبع مجاز و کنترل inventory، provenance، country mapping، dedup و rollback.
 5. طراحی و اجرای health check واقعی فقط برای endpointهایی که مجوز تست اتصال آن‌ها روشن است. تا آن زمان هیچ کانفیگی healthy نمی‌شود و Subscription خالی می‌ماند.
-6. تکمیل قابلیت Relay و آزمون آن فقط با endpointهای تحت مالکیت/مجوز روشن.
+6. پیاده‌سازی کامل Relay و آزمون آن فقط با endpointهای تحت مالکیت/مجوز روشن.
 7. آزمون restore واقعی روی یک D1 آزمایشی جداگانه.
 8. آزمون امنیتی مستقل، log redaction، سیاست نگهداری داده و مانیتورینگ.
 9. اجرای تست کامل bootstrap/login/logout/change-password و مسیرهای مدیریتی و Subscription با حساب آزمایشی واقعی.
@@ -95,4 +95,4 @@ GitHub Actions run `52531730500` (quality, dependency audit, post-deploy smoke a
 
 هیچ منبعی بدون مجوز روشن فعال نمی‌شود؛ هیچ کانفیگی بدون تست اتصال مجاز healthy نمی‌شود؛ هیچ Cron یا sync خودکاری تا تکمیل و آزمون منطق فعال نمی‌شود؛ و هیچ نسخه‌ای به production نمی‌رود تا تمام موانع بالا بسته شوند.
 
-**وضعیت فعلی: staging نسخه 13 منتشر شده؛ CI با 66 آزمون موفق و npm audit بدون آسیب‌پذیری High/Critical است؛ پروژه هنوز آماده بهره‌برداری عمومی یا انتشار Production نیست.**
+**وضعیت فعلی: staging نسخه 14 منتشر شده؛ CI با 66 آزمون موفق و npm audit با صفر آسیب‌پذیری است؛ smoke پس از deploy نسخه 14، bootstrap واقعی، مجوز منابع و health check واقعی هنوز تکمیل نشده‌اند. پروژه هنوز آماده بهره‌برداری عمومی یا انتشار Production نیست.**
