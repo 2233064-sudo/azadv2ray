@@ -1,4 +1,5 @@
 import type { Env } from "./types";
+import { bootstrapOwner } from "./modules/users/bootstrap";
 import { SOURCE_REGISTRY, publishableSources } from "./modules/config-sources/registry";
 
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
@@ -22,6 +23,37 @@ export default {
     }
     if (request.method === "GET" && url.pathname === "/api/v1/sources") {
       return json({ sources: SOURCE_REGISTRY.map(s => ({ ...s, publishable: s.enabled && s.licenseStatus === "approved" })), publishableCount: publishableSources().length });
+    }
+    if (request.method === "POST" && url.pathname === "/api/v1/admin/bootstrap") {
+      if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
+        return json({ error: "content_type_must_be_json" }, 415);
+      }
+      const declaredLength = Number(request.headers.get("content-length") ?? "0");
+      if (declaredLength > 4096) return json({ error: "request_too_large" }, 413);
+      let body: Record<string, unknown>;
+      try {
+        const raw = await request.text();
+        if (raw.length > 4096) return json({ error: "request_too_large" }, 413);
+        body = JSON.parse(raw) as Record<string, unknown>;
+      } catch {
+        return json({ error: "invalid_json" }, 400);
+      }
+      if (typeof body.email !== "string" || typeof body.password !== "string") {
+        return json({ error: "email_and_password_required" }, 400);
+      }
+      try {
+        const result = await bootstrapOwner(env, {
+          email: body.email,
+          password: body.password,
+          bootstrapToken: request.headers.get("x-bootstrap-token") ?? ""
+        });
+        return json({ ok: true, userId: result.userId }, 201);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Bootstrap failed";
+        const status = message === "Bootstrap authorization failed" ? 401
+          : message === "Bootstrap is already closed" ? 409 : 400;
+        return json({ error: message }, status);
+      }
     }
     if (request.method === "GET" && url.pathname.startsWith("/api/v1/")) {
       return json({ error: "not_implemented", message: "این API هنوز پیاده‌سازی نشده است." }, 501);
