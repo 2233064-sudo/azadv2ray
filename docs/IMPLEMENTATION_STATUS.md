@@ -12,7 +12,7 @@
 - منبع bundle: commit `0ab9cfd4e094226ac5137de681872c52eeb52fe3`، tag: `source-0ab9cfd`
 - Bindingها: `APP_ENV=staging`، `PUBLIC_APP_NAME=AZADV2RAY STAGING`، و فقط D1 آزمایشی `azadv2ray-staging-db`.
 - Observability فعال است. هیچ Secret روی Worker staging تعریف نشده؛ bootstrap مدیر هنوز قابل انجام نیست.
-- GitHub Actions run `52529566892` quality و smoke و انتشار artifact را موفق گذراند. پس از deploy نسخه 12، HTTP smoke test در run `52530732500` موفق شد. آزمون پس از deploy نسخه 13 هنوز باید اجرا شود.
+- GitHub Actions run `52529566892` quality و smoke و انتشار artifact را موفق گذراند. پس از deploy نسخه 13، HTTP smoke test در run `52531730500` نیز موفق شد.
 - Worker تولیدی منتشر نشده است. هیچ تغییری روی `main` انجام نشده است.
 - مخزن GitHub همچنان public است؛ خصوصی‌سازی تا پایان ممیزی و پیش از انتشار نهایی به تعویق افتاده است.
 
@@ -47,14 +47,14 @@
 
 ## آخرین آزمون‌های موفق
 
-GitHub Actions run `52531436004` (quality, dependency audit, smoke and bundle publication all passed before Worker v13 deploy):
+GitHub Actions run `52531730500` (quality, dependency audit, post-deploy smoke and bundle publication all passed):
 
 - 19 فایل تست
 - 66 آزمون موفق
 - npm audit: صفر آسیب‌پذیری؛ TypeScript موفق
 - `npm ci` موفق
 - Wrangler build موفق، bundle حدود 88 KiB و gzip حدود 20 KiB
-- smoke آزمایشی پس از deploy نسخه 12 موفق شد؛ smoke پس از deploy نسخه 13 در انتظار است.
+- smoke آزمایشی پس از deploy نسخه 13 موفق شد.
 
 آزمون‌های جدید شامل Same-Origin، محدودیت بدنه JSON، همگام‌سازی موفق/ناقص/همزمان، انقضای کانفیگ‌های فایل تغییرکرده/حذف‌شده، محدودیت مجوز منبع، فیلتر Subscription، قرنطینه/رد کانفیگ، audit کشورها و پروتکل‌های SOCKS هستند.
 
