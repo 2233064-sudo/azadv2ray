@@ -31,24 +31,38 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop/foundation'
     needs: quality
     runs-on: ubuntu-latest
+    concurrency:
+      group: azadv2ray-staging-bundle
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: develop/foundation
+          ref: ${{ github.sha }}
       - uses: actions/download-artifact@v4
         with:
           name: azadv2ray-staging-bundle
           path: dist/
-      - name: Commit compiled staging bundle
+      - name: Publish tested bundle to isolated build branch
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f dist/
-          if git diff --cached --quiet; then
-            echo "Compiled bundle unchanged."
+          git fetch origin develop/foundation
+          LATEST_SHA=$(git rev-parse origin/develop/foundation)
+          if [ "$LATEST_SHA" != "$SOURCE_SHA" ]; then
+            echo "Stale build; current source is $LATEST_SHA. Skipping publication."
             exit 0
           fi
-          git commit -m "build: refresh compiled staging bundle [skip ci]"
-          git push origin develop/foundation
+          mkdir -p "$RUNNER_TEMP/azadv2ray-dist"
+          cp -R dist/. "$RUNNER_TEMP/azadv2ray-dist/"
+          git checkout --orphan build/staging-bundle
+          git rm -rf . || true
+          mkdir -p dist
+          cp -R "$RUNNER_TEMP/azadv2ray-dist/." dist/
+          printf '%s\n' "$SOURCE_SHA" > dist/SOURCE_COMMIT.txt
+          printf '%s\n' "$RUN_ID" > dist/BUILD_RUN.txt
+          git add -f dist/
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "build: publish tested staging bundle"
+          git push --force origin HEAD:refs/heads/build/staging-bundle
