@@ -21,7 +21,7 @@ export async function discoverConfigsFromSource(
   const files = await listRepositoryDataFiles(source.repository, source.branch, token);
   const discovered: DiscoveredConfig[] = [];
   for (const file of files.slice(0, MAX_FILES_PER_SYNC)) {
-    if (file.size < 1 || file.size > MAX_FILE_BYTES) continue;
+    if (file.size < 1 || file.size > MAX_FILE_BYTES || !file.download_url) continue;
     const url = new URL(file.download_url);
     if (url.protocol !== "https:" || url.hostname !== "raw.githubusercontent.com") {
       throw new Error("Untrusted source download URL");
