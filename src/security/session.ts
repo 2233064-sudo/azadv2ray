@@ -1,5 +1,5 @@
-import type { Env } from "../../types";
-import { sha256 } from "../config-engine/parse";
+import type { Env } from "../types";
+import { sha256 } from "../modules/config-engine/parse";
 
 const SESSION_TTL_SECONDS = 12 * 60 * 60;
 
