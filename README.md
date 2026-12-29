@@ -2,25 +2,74 @@
 
 **AZAD V2RAY | Advanced Proxy & Configuration Management System**
 
-سامانه مستقل برای کشف منابع مجاز، دریافت داده‌های کانفیگ، اعتبارسنجی ساختاری، مدیریت کشورها و انتشار Subscription امن.
+سامانه مدیریت منابع و کانفیگ‌های V2Ray با Cloudflare Workers و D1، پنل فارسی RTL و Subscription مبتنی بر توکن.
 
-## وضعیت فعلی
+## وضعیت
 
-این مخزن در مرحله پایه‌گذاری است. هیچ قابلیت عملیاتی تا زمان پیاده‌سازی و اجرای تست مربوطه، آماده یا تأییدشده محسوب نمی‌شود.
+این پروژه هنوز آماده بهره‌برداری نهایی نیست. توسعه در شاخه `develop/foundation` انجام می‌شود و `main` تا پایان آزمون‌ها دست‌نخورده می‌ماند. نسخه جدید Worker هنوز روی staging منتشر نشده است.
+
+گزارش دقیق: [وضعیت پیاده‌سازی](docs/IMPLEMENTATION_STATUS.md)
+
+## قابلیت‌های فعلی شاخه توسعه
+
+- ورود مدیر، bootstrap یک‌باره، نشست امن و تغییر رمز.
+- مدیریت منابع با ثبت مدرک مجوز و فعال‌سازی جداگانه.
+- کشف فایل‌های داده GitHub از allowlist و پردازش محدودشده.
+- parser ساختاری VLESS، Trojan، VMess، Shadowsocks، SOCKS و HTTP(S).
+- صف بررسی کانفیگ‌ها؛ parse موفق به معنی اتصال سالم نیست.
+- داشبورد منابع، کاربران، کشورها و Subscription.
+- صدور و لغو Subscription با ذخیره hash توکن.
+- CI شامل TypeScript، Vitest و Wrangler dry-run.
+
+## راه‌اندازی توسعه
+
+نیازمند Node.js 22 و npm:
+
+```bash
+npm install
+npm run typecheck
+npm test
+npm run build
+```
+
+برای اجرای محلی با محیط staging:
+
+```bash
+npx wrangler dev --env staging
+```
+
+برای اجرای واقعی bootstrap، Secret با نام `ADMIN_BOOTSTRAP_TOKEN` باید در Cloudflare Worker Secrets تنظیم شود. مقدار آن را در GitHub، فایل پیکربندی یا کد قرار ندهید. پس از تنظیم Secret، در اولین ورود از فرم «راه‌اندازی مدیر اصلی» استفاده کنید. این فرآیند فقط یک بار باز است.
+
+## APIهای مدیریتی
+
+همه مسیرهای زیر به نشست مدیر فعال نیاز دارند، مگر bootstrap و مسیر عمومی Subscription:
+
+- `POST /api/v1/admin/bootstrap` ایجاد یک مدیر اصلی یک‌باره با Secret
+- `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, `POST /api/v1/auth/logout`
+- `POST /api/v1/auth/change-password`
+- `GET /api/v1/admin/overview`
+- `GET /api/v1/admin/sources`
+- `POST /api/v1/admin/sources/:id/license`
+- `POST /api/v1/admin/sources/:id/enable`
+- `POST /api/v1/admin/sources/:id/sync`
+- `GET /api/v1/admin/users`, `POST /api/v1/admin/users`
+- `POST /api/v1/admin/users/:id/status`
+- `GET /api/v1/admin/countries`, `POST /api/v1/admin/countries/:code/enable`
+- `GET /api/v1/admin/configs?status=review`
+- `GET /api/v1/admin/subscriptions`, `POST /api/v1/admin/subscriptions`
+- `POST /api/v1/admin/subscriptions/:id/revoke`
+- `GET /sub/:token` دریافت اشتراک فعال
 
 ## اصول امنیت و انتشار
 
-- داده‌های منابع غیرقابل اعتمادند و هرگز به‌عنوان کد اجرا نمی‌شوند.
-- دریافت موفق فایل به معنی سالم بودن پروکسی‌های داخل آن نیست.
-- منابع فاقد مجوز روشن برای بازنشر غیرفعال می‌مانند.
-- هیچ اتصال، Relay یا کانفیگی بدون مجوز مالک استفاده نمی‌شود.
-- Secretها فقط از محیط امن و متغیرهای محیطی تأمین می‌شوند.
-- نسخه پایدار از شاخه توسعه جدا نگهداری می‌شود.
+- داده‌های منبع غیرقابل اعتمادند و هیچ فایل منبعی اجرا نمی‌شود.
+- مخازن فاقد مجوز تأییدشده خاموش می‌مانند.
+- همگام‌سازی فقط دستی و از مسیر مدیر احراز هویت‌شده است؛ Cron غیرفعال است.
+- کانفیگ‌ها با وضعیت `review` ذخیره می‌شوند؛ هیچ کانفیگی صرفاً به‌خاطر parse شدن سالم اعلام نمی‌شود.
+- Subscription فقط کانفیگ‌های `healthy` و کشور فعال را ارائه می‌کند.
+- Secretها فقط از Cloudflare Secrets تأمین می‌شوند.
 - سرویس پولی بدون تأیید صریح فعال نخواهد شد.
-
-## فناوری هدف
-
-Cloudflare Workers, D1, KV (در صورت نیاز)، Cron Triggers، TypeScript، Web UI/PWA و GitHub Actions.
+- انتشار production فقط پس از موفقیت آزمون‌های staging و بررسی مجوزها انجام می‌شود.
 
 ## مستندات
 
@@ -29,10 +78,6 @@ Cloudflare Workers, D1, KV (در صورت نیاز)، Cron Triggers، TypeScript
 - [مجوزها](docs/LICENSING.md)
 - [امنیت](SECURITY.md)
 - [وضعیت پیاده‌سازی](docs/IMPLEMENTATION_STATUS.md)
-
-## توسعه محلی
-
-نیازمند Node.js LTS و npm است. دستورات دقیق پس از تثبیت وابستگی‌ها در این فایل تکمیل می‌شوند.
 
 ## License
 
