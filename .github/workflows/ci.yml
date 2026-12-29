@@ -79,3 +79,11 @@ jobs:
           curl --fail --silent --show-error https://azadv2ray-staging.tir140412.workers.dev/api/v1/sources | jq -e '.publishableCount == 0'
           code=$(curl --silent --output /tmp/admin-response --write-out '%{http_code}' https://azadv2ray-staging.tir140412.workers.dev/api/v1/admin/sources)
           test "$code" = "401"
+          code=$(curl --silent --output /tmp/auth-response --write-out '%{http_code}' https://azadv2ray-staging.tir140412.workers.dev/api/v1/auth/me)
+          test "$code" = "401"
+          code=$(curl --silent --output /tmp/bootstrap-response --write-out '%{http_code}' -X POST -H 'content-type: application/json' -H 'x-bootstrap-token: invalid-test-token' --data '{"email":"ci@example.invalid","password":"never-used-ci-password"}' https://azadv2ray-staging.tir140412.workers.dev/api/v1/admin/bootstrap)
+          test "$code" = "401"
+          code=$(curl --silent --output /tmp/sub-response --write-out '%{http_code}' https://azadv2ray-staging.tir140412.workers.dev/sub/invalid)
+          test "$code" = "404"
+          code=$(curl --silent --output /tmp/login-response --write-out '%{http_code}' -X POST --data '{"email":"ci@example.invalid","password":"invalid"}' https://azadv2ray-staging.tir140412.workers.dev/api/v1/auth/login)
+          test "$code" = "415"
