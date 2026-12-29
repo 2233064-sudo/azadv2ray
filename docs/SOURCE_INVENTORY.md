@@ -22,6 +22,9 @@
 - 166 فایل کشور در `proxy/*.txt` و 77 فایل در `proxy_vip/*.txt`.
 - مسیرهای مهم: `Source.js`, `ips.txt`, `ip6.txt`, `dom.txt`, `vip-list`, `relay.txt`, `zeus-relay.sh`, `proxy/`, `proxy_vip/`.
 - `Source.js` و `zeus-relay.sh` کد اجرایی‌اند و هرگز به‌عنوان داده کانفیگ اجرا یا وارد Worker نمی‌شوند.
+- بررسی متنی فقط‌خواندنی `Source.js` در 2026-12-29: حدود 1.29 MB و 20,945 خط. ساختار آن شامل Worker/Cloudflare Sockets، WebSocket و Durable Object session، DNS و cacheهای ترافیک/احراز هویت، APIهای مدیریت Worker/Pages، مدیریت Telegram proxy، و دریافت metadata انتشار برنامه‌هاست.
+- در فایل، یک ماژول Base64 به کد تبدیل و با سازنده `Function` به‌صورت پویا اجرا می‌شود؛ همچنین رشته‌های Base64 حاوی متن دستورمانند شناسایی شد. این موارد صرفاً به‌عنوان داده غیرقابل‌اعتماد بررسی شدند و هیچ‌کدام decode-to-execute یا اجرا نشدند. وجود اجرای پویای کد، نیازمند بازبینی امنیتی مستقل و refactor دستی پیش از هر استفاده مجدد است.
+- هیچ بخش از `Source.js` به AZADV2RAY کپی نشده است. حتی با اعلام اجازه از سوی کاربر، تا ثبت مدرک کتبی و بازبینی دقیق کدهای relay، session، token و dynamic code، ادغام مستقیم آن ناامن و از نظر حقوقی تأییدنشده است.
 - فایل‌های TXT تنها پس از ثبت اجازه کتبی و فعال‌سازی صریح قابل دریافت خواهند بود.
 
 ### Proxy Atlas: `aradava/proxy-atlas`
