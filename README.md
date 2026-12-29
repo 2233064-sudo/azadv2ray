@@ -81,6 +81,7 @@ npx wrangler dev --env staging
 - [فهرست منابع](docs/SOURCE_INVENTORY.md)
 - [مجوزها](docs/LICENSING.md)
 - [امنیت](SECURITY.md)
+- [راهنمای تحویل فنی فارسی](docs/HANDOVER_FA.md)
 - [وضعیت پیاده‌سازی](docs/IMPLEMENTATION_STATUS.md)
 - [بازبینی امنیتی](docs/SECURITY_REVIEW.md)
 - [چک‌لیست تحویل](docs/DELIVERY_CHECKLIST.md)
