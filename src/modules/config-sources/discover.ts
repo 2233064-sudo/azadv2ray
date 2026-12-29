@@ -83,6 +83,34 @@ function toRecord(file: GithubFile): SourceFileRecord {
   };
 }
 
+async function readLimitedBody(response: Response, maxBytes: number): Promise<Uint8Array> {
+  if (!response.body) throw new Error("پاسخ منبع بدنه قابل‌خواندن ندارد.");
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel("response exceeds configured size limit");
+        throw new Error("حجم واقعی فایل بیش از حد مجاز است.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const output = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    output.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return output;
+}
+
 export async function discoverSourceData(
   source: SourceDefinition,
   token?: string,
@@ -124,8 +152,7 @@ export async function discoverSourceData(
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const declaredLength = Number(response.headers.get("content-length") ?? "0");
       if (declaredLength > MAX_FILE_BYTES) throw new Error("حجم اعلام‌شده فایل بیش از حد مجاز است.");
-      const bytes = await response.arrayBuffer();
-      if (bytes.byteLength > MAX_FILE_BYTES) throw new Error("حجم واقعی فایل بیش از حد مجاز است.");
+      const bytes = await readLimitedBody(response, MAX_FILE_BYTES);
       const fileRecord = { ...toRecord(file), sourceFileSize: bytes.byteLength };
       fetchedFiles.push(fileRecord);
       const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
