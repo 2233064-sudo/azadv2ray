@@ -51,6 +51,7 @@ function fakeEnv(options: { source?: typeof sourceRow; syncInsertError?: Error }
   const DB = {
     prepare(sql: string) {
       const statement = {
+        sql,
         values: [] as unknown[],
         bind(...values: unknown[]) { this.values = values; return this; },
         async first() {
