@@ -1,6 +1,6 @@
 import { parseConfigUri } from "./parse";
 
-const URI_PATTERN = /(?:vless|trojan|vmess|ss|socks|https?):\/\/[^\s"'<>]+/gi;
+const URI_PATTERN = /(?:vless|trojan|vmess|ss|socks5h?|socks4|socks|https?):\/\/[^\s"'<>]+/gi;
 const TRAILING_PUNCTUATION = /[),.;\]}]+$/;
 
 export interface ExtractedConfig {
