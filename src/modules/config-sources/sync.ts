@@ -40,7 +40,10 @@ export async function syncApprovedSource(env: Env, sourceId: string): Promise<Sy
   ).bind(syncId, sourceId, startedAt, "Source discovery started").run();
 
   try {
-    const discovery = await discoverSourceData(source, env.GITHUB_TOKEN);
+    const fileHistory = await env.DB.prepare(
+      "SELECT path, last_fetched_at FROM source_files WHERE source_id = ?"
+    ).bind(sourceId).all<{ path: string; last_fetched_at: string | null }>();
+    const discovery = await discoverSourceData(source, env.GITHUB_TOKEN, fileHistory.results);
     const discovered = discovery.configs.slice(0, 400);
     const fileIds = new Map<string, string>();
     const countries = new Map<string, string>();
