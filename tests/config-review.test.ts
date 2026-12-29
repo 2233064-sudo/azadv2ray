@@ -50,6 +50,6 @@ describe("country administration audit", () => {
     };
     await setCountryEnabled({ DB } as unknown as Env, "US", true, "owner-1");
     expect(statements.some(item => item.sql.includes("UPDATE countries SET enabled"))).toBe(true);
-    expect(statements.some(item => item.sql.includes("country.enabled") && item.values[1] === "owner-1")).toBe(true);
+    expect(statements.some(item => item.sql.includes("INSERT INTO audit_logs") && item.values[1] === "owner-1" && item.values[2] === "country.enabled")).toBe(true);
   });
 });
