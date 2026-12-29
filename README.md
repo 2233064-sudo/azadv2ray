@@ -36,6 +36,7 @@
 - [بازبینی امنیتی](docs/SECURITY_REVIEW.md)
 - [تست‌های parser و source discovery](docs/PARSER_TESTING.md)
 - [چک‌لیست تحویل](docs/DELIVERY_CHECKLIST.md)
+- [راهنمای پشتیبان‌گیری، بازیابی و rollback](docs/BACKUP_RESTORE_RUNBOOK.md)
 - [فهرست API مشاهده‌شده](docs/API_INVENTORY.md)
 - [سیاست امنیت](SECURITY.md)
 - [باندل بازیابی staging](recovery/worker.bundle.js)
