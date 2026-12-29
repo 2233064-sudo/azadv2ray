@@ -8,6 +8,7 @@ const defaultConfig = wrangler.split("[env.staging]")[0] ?? "";
 const source = readFileSync(new URL("src/index.ts", root), "utf8");
 const bootstrap = readFileSync(new URL("src/modules/users/bootstrap.ts", root), "utf8");
 const auth = readFileSync(new URL("src/modules/users/auth.ts", root), "utf8");
+const workflow = readFileSync(new URL(".github/workflows/ci.yml", root), "utf8");
 
 assert.equal(packageJson.scripts["deploy:production"], undefined, "unguarded production deploy script must not exist");
 assert.equal(packageJson.scripts["deploy:staging"], undefined, "unguarded staging deploy script must not exist");
@@ -24,4 +25,7 @@ assert.ok(!source.includes("script-src 'unsafe-inline'") && !source.includes("st
 assert.ok(source.includes("script-src 'nonce-") && source.includes("style-src 'nonce-"), "CSP nonce must remain enabled");
 assert.ok(bootstrap.includes(">= 5") && bootstrap.includes("datetime('now', '+15 minutes')"), "bootstrap lockout must remain enabled");
 assert.ok(auth.includes('sha256("login-ip|"'), "login must retain the IP-wide rate-limit bucket");
+const actionRefs = [...workflow.matchAll(/uses:\s+[^@\s]+@([^\s#]+)/g)].map(match => match[1]);
+assert.ok(actionRefs.length > 0 && actionRefs.every(ref => /^[a-f0-9]{40}$/.test(ref)), "all GitHub Actions must be pinned to immutable commit SHAs");
+assert.ok(workflow.includes("permissions:\n  contents: read"), "workflow default token permission must remain read-only");
 console.log("PASS: release safety gates cover non-deployable Wrangler targets, nonce CSP and authentication rate limits");
