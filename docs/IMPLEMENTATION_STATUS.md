@@ -164,3 +164,19 @@ Run 52534555812 روی commit 4f4ef1645e09abadbc199bf8706ae6b3739af43e با مو
 - publish-bundle و smoke-staging عمداً skipped شدند؛ Worker زنده تغییر نکرد.
 
 این تست CSRF در محیط محلی معتبر است، اما جایگزین مرورگر واقعی، آزمون مستقل یا تست روی staging نیست.
+
+
+## آزمون مرورگر Chromium و رابط موبایل - 2026-12-29
+
+در commit `d20f62b75adc1a0af76c30be0527ff07070e6d98`، job مستقل `browser-smoke` به GitHub Actions اضافه شد. آخرین CI با شناسه `52614245886` با نتیجه success پایان یافت:
+- 21 فایل تست و 73 آزمون واحد موفق.
+- TypeScript typecheck و npm audit موفق؛ صفر آسیب‌پذیری high/critical.
+- Worker و D1 محلی با migrationهای واقعی راه‌اندازی شدند.
+- Chromium headless با viewport 390×844 اجرا شد.
+- صفحه فارسی RTL، CSP nonce، bootstrap، login، dashboard، fetchهای مدیریتی و logout در مرورگر بررسی شدند.
+- هیچ CSP violation، JavaScript runtime error یا خطای console غیرمنتظره ثبت نشد؛ دو پاسخ 401 مربوط به نشست بدون ورود و پس از logout مورد انتظار بودند.
+- اسکرول افقی در عرض 390px مشاهده نشد.
+- Wrangler dry-run build موفق.
+- `publish-bundle` و `smoke-staging` عمداً skipped شدند؛ Worker زنده همچنان نسخه 17 است و تغییری نکرده است.
+
+این تست مرورگر در محیط محلی CI انجام شده و جایگزین آزمون روی staging زنده یا گوشی Android فیزیکی نیست.
