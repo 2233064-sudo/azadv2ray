@@ -10,7 +10,7 @@ PUBLIC_APP_NAME = "AZADV2RAY"
 [[d1_databases]]
 binding = "DB"
 database_name = "azadv2ray-db"
-database_id = "REPLACE_AFTER_DATABASE_CREATION"
+database_id = "2db5d4a1-8171-40eb-8299-28f48fa84709"
 migrations_dir = "migrations"
 
 [triggers]
@@ -23,7 +23,7 @@ vars = { APP_ENV = "staging", PUBLIC_APP_NAME = "AZADV2RAY STAGING" }
 [[env.staging.d1_databases]]
 binding = "DB"
 database_name = "azadv2ray-staging-db"
-database_id = "REPLACE_AFTER_STAGING_DATABASE_CREATION"
+database_id = "ce755d26-add1-4a45-95a6-3f97786b7b7d"
 migrations_dir = "migrations"
 
 [env.staging.triggers]
