@@ -25,7 +25,7 @@
 3. **مجوز upstream:** فیلد evidence صرفاً متن ورودی مالک است و اعتبار حقوقی آن خودکار بررسی نمی‌شود. فقط سند مجوز رسمی یا اجازه کتبی قابل اتکا باید پذیرفته شود.
 4. **Scheduled sync:** handler فعلی خالی است و Cron Trigger ثبت نشده. پیاده‌سازی آینده باید فقط منابع enabled + approved را پردازش کند، از هم‌پوشانی اجرا جلوگیری کند و خطاها را ثبت کند.
 5. **تست مرورگر و نفوذ:** تست‌های CI محلی‌اند. آزمون مرورگر زنده، تست نشست کامل، brute-force، XSS/CSRF جامع، SSRF، abuse/rate-limit و penetration test مستقل باقی است.
-6. **زنجیره GitHub Actions:** نسخه‌های Action فعلاً با major tag استفاده می‌شوند. پیش از Production بهتر است SHAهای تأییدشده pin و به‌روزرسانی‌ها از طریق Dependabot و بازبینی انجام شوند.
+6. **زنجیره GitHub Actions:** Actionهای checkout و setup-node اکنون به commit SHA تأییدشده pin شده‌اند (checkout v7.0.1 و setup-node v7.2.0)؛ Dependabot برای بررسی به‌روزرسانی‌های هفتگی فعال است.
 
 ## نتیجه
 
