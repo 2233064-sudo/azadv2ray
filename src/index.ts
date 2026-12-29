@@ -432,7 +432,7 @@ export default {
         catch (error) { return bodyFailure(error); }
         if (typeof body.enabled !== "boolean") return json({ error: "enabled_boolean_required" }, 400);
         try {
-          await setCountryEnabled(env, countryMatch[1] ?? "", body.enabled);
+          await setCountryEnabled(env, countryMatch[1] ?? "", body.enabled, actor.id);
           return json({ ok: true, enabled: body.enabled });
         } catch (error) {
           return json({ error: error instanceof Error ? error.message : "country_update_failed" }, 404);
