@@ -15,9 +15,9 @@ migrations_dir = "migrations"
 
 
 [env.staging]
-name = "azadv2ray-staging"
-workers_dev = true
-vars = { APP_ENV = "staging", PUBLIC_APP_NAME = "AZADV2RAY STAGING" }
+name = "azadv2ray-staging-recovery"
+workers_dev = false
+vars = { APP_ENV = "staging-recovery", PUBLIC_APP_NAME = "AZADV2RAY STAGING RECOVERY" }
 
 [[env.staging.d1_databases]]
 binding = "DB"
