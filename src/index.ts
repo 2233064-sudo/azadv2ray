@@ -191,7 +191,16 @@ async function loadConfigs(){
     const card=document.createElement("div");card.className="source";
     const title=document.createElement("h3");title.textContent=config.protocol.toUpperCase()+" | "+config.country_code;
     const meta=document.createElement("small");meta.textContent="منبع: "+(config.source_id||"نامشخص")+" | "+config.created_at;
-    card.append(title,meta);container.append(card);
+    const actions=document.createElement("div");actions.className="actions";
+    actions.append(button("قرنطینه",async()=>{
+      try{await api("/api/v1/admin/configs/"+encodeURIComponent(config.id)+"/status",{method:"POST",body:JSON.stringify({status:"quarantined"})});await Promise.all([loadConfigs(),loadOverview()]);status("کانفیگ به قرنطینه منتقل شد.");}
+      catch(e){status(e.message);}
+    },"secondary"));
+    actions.append(button("رد کانفیگ",async()=>{
+      try{await api("/api/v1/admin/configs/"+encodeURIComponent(config.id)+"/status",{method:"POST",body:JSON.stringify({status:"invalid"})});await Promise.all([loadConfigs(),loadOverview()]);status("کانفیگ رد شد و منتشر نخواهد شد.");}
+      catch(e){status(e.message);}
+    },"danger"));
+    card.append(title,meta,actions);container.append(card);
   });
 }
 async function loadUsers(){
