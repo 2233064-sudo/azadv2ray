@@ -218,7 +218,7 @@ export default {
       if (request.method === "GET" && url.pathname === "/api/v1/admin/sources") {
         return json({ sources: await listManagedSources(env) });
       }
-      const licenseMatch = /^\\/api\\/v1\\/admin\\/sources\\/([a-z0-9-]+)\\/license$/.exec(url.pathname);
+      const licenseMatch = /^\/api\/v1\/admin\/sources\/([a-z0-9-]+)\/license$/.exec(url.pathname);
       if (request.method === "POST" && licenseMatch) {
         if (actor.role !== "owner") return json({ error: "owner_required" }, 403);
         let body: Record<string, unknown>;
@@ -235,7 +235,7 @@ export default {
           return json({ error: error instanceof Error ? error.message : "source_update_failed" }, 400);
         }
       }
-      const enableMatch = /^\\/api\\/v1\\/admin\\/sources\\/([a-z0-9-]+)\\/enable$/.exec(url.pathname);
+      const enableMatch = /^\/api\/v1\/admin\/sources\/([a-z0-9-]+)\/enable$/.exec(url.pathname);
       if (request.method === "POST" && enableMatch) {
         let body: Record<string, unknown>;
         try {
@@ -251,7 +251,7 @@ export default {
           return json({ error: error instanceof Error ? error.message : "source_update_failed" }, 409);
         }
       }
-      const syncMatch = /^\\/api\\/v1\\/admin\\/sources\\/([a-z0-9-]+)\\/sync$/.exec(url.pathname);
+      const syncMatch = /^\/api\/v1\/admin\/sources\/([a-z0-9-]+)\/sync$/.exec(url.pathname);
       if (request.method === "POST" && syncMatch) {
         try {
           const result = await syncApprovedSource(env, syncMatch[1] ?? "");
