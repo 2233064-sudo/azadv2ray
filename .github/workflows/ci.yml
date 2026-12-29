@@ -66,3 +66,16 @@ jobs:
           git add -f dist/
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "build: publish tested staging bundle"
           git push --force origin HEAD:refs/heads/build/staging-bundle
+
+  smoke-staging:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop/foundation'
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check deployed staging runtime
+        run: |
+          curl --fail --silent --show-error https://azadv2ray-staging.tir140412.workers.dev/ | grep -q "AZADV2RAY"
+          curl --fail --silent --show-error https://azadv2ray-staging.tir140412.workers.dev/api/v1/health | jq -e '.status == "ok" and .database == "connected"'
+          curl --fail --silent --show-error https://azadv2ray-staging.tir140412.workers.dev/api/v1/sources | jq -e '.publishableCount == 0'
+          code=$(curl --silent --output /tmp/admin-response --write-out '%{http_code}' https://azadv2ray-staging.tir140412.workers.dev/api/v1/admin/sources)
+          test "$code" = "401"
