@@ -56,3 +56,26 @@ export async function setCountryEnabled(env: Env, code: string, enabled: boolean
     .bind(enabled ? 1 : 0, code).run();
   if ((result.meta.changes ?? 0) === 0) throw new Error("Country not found");
 }
+
+export async function setConfigReviewDisposition(
+  env: Env,
+  configId: string,
+  disposition: "invalid" | "quarantined",
+  actorId: string
+): Promise<void> {
+  if (disposition !== "invalid" && disposition !== "quarantined") {
+    throw new Error("Only invalid or quarantined dispositions are allowed");
+  }
+  const existing = await env.DB.prepare("SELECT id, status FROM configs WHERE id = ? LIMIT 1")
+    .bind(configId).first<{ id: string; status: string }>();
+  if (!existing) throw new Error("Config not found");
+  if (existing.status === "expired") throw new Error("Expired configs cannot be reactivated or reviewed");
+  const now = new Date().toISOString();
+  const result = await env.DB.prepare(
+    "UPDATE configs SET status = ?, updated_at = ? WHERE id = ? AND status != 'expired'"
+  ).bind(disposition, now, configId).run();
+  if ((result.meta.changes ?? 0) === 0) throw new Error("Config not found or already expired");
+  await env.DB.prepare(
+    "INSERT INTO audit_logs (id, actor_user_id, action, target_type, target_id, metadata_json, created_at) VALUES (?, ?, 'config.review_disposition', 'config', ?, ?, ?)"
+  ).bind(crypto.randomUUID(), actorId, configId, JSON.stringify({ disposition, previousStatus: existing.status }), now).run();
+}
