@@ -5,6 +5,7 @@ import { syncApprovedSource } from "./modules/config-sources/sync";
 import { getAdminOverview, listConfigReview, listCountryStats, setCountryEnabled } from "./modules/config-engine/admin";
 import { login, currentUser, logout, changeOwnPassword, sessionCookie, clearSessionCookie, readSessionCookie } from "./modules/users/auth";
 import { isSameOriginRequest } from "./security/origin";
+import { readJsonObject, RequestBodyError } from "./security/request-body";
 import { listManagedUsers, createManagedUser, setManagedUserStatus } from "./modules/users/admin";
 import { issueSubscription, revokeSubscription, renderSubscription, listSubscriptions, type SubscriptionFormat } from "./modules/subscriptions/service";
 
@@ -12,6 +13,10 @@ import { issueSubscription, revokeSubscription, renderSubscription, listSubscrip
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" };
 function json(data: unknown, status = 200, extraHeaders: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(data), { status, headers: { ...JSON_HEADERS, ...extraHeaders } });
+}
+function bodyFailure(error: unknown): Response {
+  if (error instanceof RequestBodyError) return json({ error: error.code }, error.status);
+  return json({ error: "invalid_json" }, 400);
 }
 function html(): Response {
   const page = `<!doctype html>
@@ -319,19 +324,9 @@ export default {
       return json(publicSourceSummary(sources));
     }
     if (request.method === "POST" && url.pathname === "/api/v1/auth/login") {
-      if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
-        return json({ error: "content_type_must_be_json" }, 415);
-      }
-      const declaredLength = Number(request.headers.get("content-length") ?? "0");
-      if (declaredLength > 4096) return json({ error: "request_too_large" }, 413);
       let body: Record<string, unknown>;
-      try {
-        const raw = await request.text();
-        if (raw.length > 4096) return json({ error: "request_too_large" }, 413);
-        body = JSON.parse(raw) as Record<string, unknown>;
-      } catch {
-        return json({ error: "invalid_json" }, 400);
-      }
+      try { body = await readJsonObject(request, 4096); }
+      catch (error) { return bodyFailure(error); }
       if (typeof body.email !== "string" || typeof body.password !== "string") {
         return json({ error: "email_and_password_required" }, 400);
       }
@@ -347,11 +342,8 @@ export default {
       const user = await currentUser(env, readSessionCookie(request));
       if (!user) return json({ error: "unauthorized" }, 401);
       let body: Record<string, unknown>;
-      try {
-        const raw = await request.text();
-        if (raw.length > 4096) return json({ error: "request_too_large" }, 413);
-        body = JSON.parse(raw) as Record<string, unknown>;
-      } catch { return json({ error: "invalid_json" }, 400); }
+      try { body = await readJsonObject(request, 4096); }
+      catch (error) { return bodyFailure(error); }
       if (typeof body.currentPassword !== "string" || typeof body.newPassword !== "string") {
         return json({ error: "current_and_new_password_required" }, 400);
       }
@@ -371,19 +363,9 @@ export default {
       return json({ ok: true }, 200, { "set-cookie": clearSessionCookie() });
     }
     if (request.method === "POST" && url.pathname === "/api/v1/admin/bootstrap") {
-      if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
-        return json({ error: "content_type_must_be_json" }, 415);
-      }
-      const declaredLength = Number(request.headers.get("content-length") ?? "0");
-      if (declaredLength > 4096) return json({ error: "request_too_large" }, 413);
       let body: Record<string, unknown>;
-      try {
-        const raw = await request.text();
-        if (raw.length > 4096) return json({ error: "request_too_large" }, 413);
-        body = JSON.parse(raw) as Record<string, unknown>;
-      } catch {
-        return json({ error: "invalid_json" }, 400);
-      }
+      try { body = await readJsonObject(request, 4096); }
+      catch (error) { return bodyFailure(error); }
       if (typeof body.email !== "string" || typeof body.password !== "string") {
         return json({ error: "email_and_password_required" }, 400);
       }
@@ -422,8 +404,8 @@ export default {
       const countryMatch = /^\/api\/v1\/admin\/countries\/([A-Z]{2})\/enable$/.exec(url.pathname);
       if (request.method === "POST" && countryMatch) {
         let body: Record<string, unknown>;
-        try { body = JSON.parse(await request.text()) as Record<string, unknown>; }
-        catch { return json({ error: "invalid_json" }, 400); }
+        try { body = await readJsonObject(request, 2048); }
+        catch (error) { return bodyFailure(error); }
         if (typeof body.enabled !== "boolean") return json({ error: "enabled_boolean_required" }, 400);
         try {
           await setCountryEnabled(env, countryMatch[1] ?? "", body.enabled);
@@ -443,11 +425,8 @@ export default {
       }
       if (request.method === "POST" && url.pathname === "/api/v1/admin/users") {
         let body: Record<string, unknown>;
-        try {
-          const raw = await request.text();
-          if (raw.length > 8192) return json({ error: "request_too_large" }, 413);
-          body = JSON.parse(raw) as Record<string, unknown>;
-        } catch { return json({ error: "invalid_json" }, 400); }
+        try { body = await readJsonObject(request, 8192); }
+        catch (error) { return bodyFailure(error); }
         if (typeof body.email !== "string" || typeof body.password !== "string") return json({ error: "email_and_password_required" }, 400);
         const role = body.role === "admin" ? "admin" : body.role === "user" || body.role === undefined ? "user" : null;
         const status = body.status === "active" ? "active" : body.status === "pending" || body.status === undefined ? "pending" : null;
@@ -463,8 +442,8 @@ export default {
       const userStatusMatch = /^\/api\/v1\/admin\/users\/([a-f0-9-]+)\/status$/.exec(url.pathname);
       if (request.method === "POST" && userStatusMatch) {
         let body: Record<string, unknown>;
-        try { body = JSON.parse(await request.text()) as Record<string, unknown>; }
-        catch { return json({ error: "invalid_json" }, 400); }
+        try { body = await readJsonObject(request, 2048); }
+        catch (error) { return bodyFailure(error); }
         if (!["pending", "active", "blocked"].includes(String(body.status))) return json({ error: "invalid_user_status" }, 400);
         try {
           await setManagedUserStatus(env, userStatusMatch[1] ?? "", body.status as "pending" | "active" | "blocked", actor.id, actor.role);
@@ -478,8 +457,8 @@ export default {
       }
       if (request.method === "POST" && url.pathname === "/api/v1/admin/subscriptions") {
         let body: Record<string, unknown>;
-        try { body = JSON.parse(await request.text()) as Record<string, unknown>; }
-        catch { return json({ error: "invalid_json" }, 400); }
+        try { body = await readJsonObject(request, 4096); }
+        catch (error) { return bodyFailure(error); }
         if (typeof body.userId !== "string") return json({ error: "user_id_required" }, 400);
         const format = body.format === "base64" || body.format === "json" ? body.format : "txt";
         const maxConfigs = Number(body.maxConfigs ?? 50);
@@ -518,11 +497,8 @@ export default {
       if (request.method === "POST" && licenseMatch) {
         if (actor.role !== "owner") return json({ error: "owner_required" }, 403);
         let body: Record<string, unknown>;
-        try {
-          const raw = await request.text();
-          if (raw.length > 4096) return json({ error: "request_too_large" }, 413);
-          body = JSON.parse(raw) as Record<string, unknown>;
-        } catch { return json({ error: "invalid_json" }, 400); }
+        try { body = await readJsonObject(request, 4096); }
+        catch (error) { return bodyFailure(error); }
         if (typeof body.evidence !== "string") return json({ error: "license_evidence_required" }, 400);
         try {
           await approveSourceLicense(env, licenseMatch[1] ?? "", body.evidence, actor.id);
@@ -534,11 +510,8 @@ export default {
       const enableMatch = /^\/api\/v1\/admin\/sources\/([a-z0-9-]+)\/enable$/.exec(url.pathname);
       if (request.method === "POST" && enableMatch) {
         let body: Record<string, unknown>;
-        try {
-          const raw = await request.text();
-          if (raw.length > 2048) return json({ error: "request_too_large" }, 413);
-          body = JSON.parse(raw) as Record<string, unknown>;
-        } catch { return json({ error: "invalid_json" }, 400); }
+        try { body = await readJsonObject(request, 2048); }
+        catch (error) { return bodyFailure(error); }
         if (typeof body.enabled !== "boolean") return json({ error: "enabled_boolean_required" }, 400);
         try {
           await setSourceEnabled(env, enableMatch[1] ?? "", body.enabled, actor.id);
