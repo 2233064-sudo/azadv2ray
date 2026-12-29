@@ -11,6 +11,7 @@
 - nonce روی هر دو عنصر inline style و script اعمال می‌شود.
 - تست‌ها وجود nonce در CSP، یکسان بودن nonce در HTML و header، و متفاوت بودن nonce بین دو پاسخ را بررسی می‌کنند.
 - bootstrap مالک از auth_rate_limits استفاده می‌کند: پس از پنج توکن اشتباه در پنجره 15 دقیقه‌ای، IP برای 15 دقیقه مسدود می‌شود.
+- ورود مدیر علاوه بر محدودیت IP+ایمیل، bucket مستقل IP دارد؛ تغییر ایمیل دیگر محدودیت IP را دور نمی‌زند.
 - پاسخ IP مسدودشده HTTP 429 است.
 - آزمون واحد، ثبت تلاش ناموفق، قفل پس از پنج تلاش و اعتبارسنجی ایمیل را پوشش می‌دهد.
 - پیکربندی پیش‌فرض Wrangler اکنون فقط azadv2ray-dev با workers_dev=false و شناسه D1 placeholder را هدف می‌گیرد.
@@ -36,7 +37,7 @@
 ## شواهد آزمون
 
 - CI پایه سورس commit 4f4ef1645e09abadbc199bf8706ae6b3739af43e: run 52534555812 موفق، 68 تست، typecheck، npm audit، build و smoke staging.
-- CI شاخه ممیزی commit eede6a82ad30c845ad5cc204def8eaa1c9104f25: run 52585650262 موفق، 71 تست، typecheck، npm audit، release safety gate و dry-run build.
+- CI شاخه ممیزی commit 9c3d55e90c2852a4f7cd1986a466bce55cfbf17d: run 52586754632 موفق، 73 تست در 21 فایل، typecheck، npm audit، release safety gate و dry-run build.
 - در اجرای ممیزی، publish-bundle و smoke-staging عمداً skipped شدند.
 - هیچ Worker deploy، D1 write، migration ابری، secret update یا source activation انجام نشده است.
 
