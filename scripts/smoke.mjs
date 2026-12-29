@@ -12,6 +12,7 @@ if (migration.status !== 0) {
 }
 const child = spawn("npx", ["wrangler", "dev", "--local", "--ip", "127.0.0.1", "--port", "8787"], {
   stdio: ["ignore", "pipe", "pipe"],
+  detached: process.platform !== "win32",
   env: { ...process.env, CI: "1" }
 });
 let logs = "";
@@ -52,6 +53,10 @@ try {
 
   console.log("PASS: health + local D1 binding + panel root + public sources");
 } finally {
-  child.kill("SIGTERM");
+  if (child.pid && process.platform !== "win32") {
+    try { process.kill(-child.pid, "SIGTERM"); } catch {}
+  } else {
+    child.kill("SIGTERM");
+  }
   await Promise.race([new Promise(resolve => child.once("exit", resolve)), delay(5000)]);
 }
