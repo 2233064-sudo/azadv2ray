@@ -1,7 +1,7 @@
 import type { Env } from "../../types";
 import { sha256 } from "../config-engine/parse";
 import { verifyPassword } from "../../security/password";
-import { createSession, getSessionUser, revokeSession, type SessionUser } from "./session";
+import { createSession, getSessionUser, revokeSession, type SessionUser } from "../../security/session";
 
 interface UserRow {
   id: string;
