@@ -286,14 +286,24 @@ function countryNameFromCode(code) {
 __name(countryNameFromCode, "countryNameFromCode");
 var MAX_FILES_PER_SYNC = 50;
 var MAX_FILE_BYTES = 1e6;
-async function discoverSourceData(source, token) {
+function selectFilesForSync(files, history, limit = MAX_FILES_PER_SYNC) {
+  const fetchedAt = new Map(history.map((item) => [item.path, item.last_fetched_at ? Date.parse(item.last_fetched_at) || 0 : 0]));
+  return [...files].sort((a, b) => {
+    const ageA = fetchedAt.get(a.path) ?? 0;
+    const ageB = fetchedAt.get(b.path) ?? 0;
+    return ageA - ageB || a.path.localeCompare(b.path);
+  }).slice(0, limit);
+}
+__name(selectFilesForSync, "selectFilesForSync");
+async function discoverSourceData(source, token, history = []) {
   if (!source.enabled || source.licenseStatus !== "approved") {
     throw new Error("Source is disabled or its license is not approved");
   }
   const files = await listRepositoryDataFiles(source.repository, source.branch, token);
+  const selectedFiles = selectFilesForSync(files, history);
   const configs = [];
   const fetchedFiles = [];
-  for (const file of files.slice(0, MAX_FILES_PER_SYNC)) {
+  for (const file of selectedFiles) {
     if (configs.length >= 400) break;
     if (file.size < 1 || file.size > MAX_FILE_BYTES || !file.download_url) continue;
     const url = new URL(file.download_url);
