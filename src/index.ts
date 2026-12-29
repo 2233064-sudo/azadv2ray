@@ -58,8 +58,8 @@ a{color:#9bc5ff}button:focus,input:focus,textarea:focus{outline:3px solid #facc1
 <section id="dashboard" class="hidden">
   <div class="card">
     <div class="actions"><button id="refresh" class="secondary">به‌روزرسانی منابع</button><button id="logout" class="danger">خروج امن</button></div>
-    <h2>مدیریت منابع</h2><p class="muted">منابع فقط پس از ثبت مدرک مجوز و تأیید مدیر اصلی قابل فعال‌سازی‌اند.</p>
-    <div id="sources"></div>
+    <h2>نمای کلی سامانه</h2><div id="overview" class="grid"></div><h2>مدیریت منابع</h2><p class="muted">منابع فقط پس از ثبت مدرک مجوز و تأیید مدیر اصلی قابل فعال‌سازی‌اند.</p>
+    <div id="sources"></div><h2>کشورها</h2><div id="countries"></div><h2>کانفیگ‌های نیازمند بررسی</h2><div id="configs"></div>
   </div>
 </section>
 <footer class="muted"><small>اعتبار ساختاری کانفیگ به معنی اتصال سالم نیست. هیچ کانفیگی بدون آزمون مستقل سالم اعلام نمی‌شود.</small></footer>
@@ -95,6 +95,43 @@ async function loadSources(){
   }
   if(!data.sources.length)container.textContent="هنوز منبعی ثبت نشده است.";
 }
+async function loadOverview(){
+  const data=await api("/api/v1/admin/overview",{method:"GET",headers:{}});
+  const container=document.getElementById("overview");container.replaceChildren();
+  const labels={sources:"کل منابع",enabledSources:"منابع فعال",configs:"کل کانفیگ‌ها",reviewConfigs:"در انتظار بررسی",healthyConfigs:"سالم تأییدشده",users:"کاربران",failedSyncs:"همگام‌سازی ناموفق"};
+  Object.keys(labels).forEach(key=>{
+    const card=document.createElement("div");card.className="source";
+    const title=document.createElement("small");title.textContent=labels[key];
+    const value=document.createElement("h3");value.textContent=String(data.overview[key]??0);
+    card.append(title,value);container.append(card);
+  });
+}
+async function loadCountries(){
+  const data=await api("/api/v1/admin/countries",{method:"GET",headers:{}});
+  const container=document.getElementById("countries");container.replaceChildren();
+  data.countries.forEach(country=>{
+    const card=document.createElement("div");card.className="source";
+    const title=document.createElement("h3");title.textContent=country.name+" ("+country.code+")";
+    const meta=document.createElement("small");meta.textContent="کانفیگ‌ها: "+country.config_count+" | "+(country.enabled?"فعال":"غیرفعال");
+    card.append(title,meta);
+    card.append(button(country.enabled?"غیرفعال‌سازی":"فعال‌سازی",async()=>{
+      try{await api("/api/v1/admin/countries/"+country.code+"/enable",{method:"POST",body:JSON.stringify({enabled:!country.enabled})});await loadCountries();status("وضعیت کشور به‌روزرسانی شد.");}
+      catch(e){status(e.message);}
+    }));
+    container.append(card);
+  });
+}
+async function loadConfigs(){
+  const data=await api("/api/v1/admin/configs?status=review",{method:"GET",headers:{}});
+  const container=document.getElementById("configs");container.replaceChildren();
+  if(!data.configs.length){container.textContent="موردی در صف بررسی نیست.";return;}
+  data.configs.forEach(config=>{
+    const card=document.createElement("div");card.className="source";
+    const title=document.createElement("h3");title.textContent=config.protocol.toUpperCase()+" | "+config.country_code;
+    const meta=document.createElement("small");meta.textContent="منبع: "+(config.source_id||"نامشخص")+" | "+config.created_at;
+    card.append(title,meta);container.append(card);
+  });
+}
 async function showSession(){
   try{
     const data=await api("/api/v1/auth/me",{method:"GET",headers:{}});
@@ -102,7 +139,7 @@ async function showSession(){
     document.getElementById("auth").classList.add("hidden");
     document.getElementById("dashboard").classList.remove("hidden");
     status("ورود موفق. نقش: "+data.user.role);
-    await loadSources();
+    await Promise.all([loadSources(),loadOverview(),loadCountries(),loadConfigs()]);
   }catch{
     document.getElementById("auth").classList.remove("hidden");
     document.getElementById("dashboard").classList.add("hidden");
@@ -122,7 +159,7 @@ document.getElementById("bootstrapForm").addEventListener("submit",async event=>
     status("مدیر اصلی ایجاد شد. اکنون با ایمیل و رمز عبور وارد شوید.");
   }catch(e){status(e.message);}
 });
-document.getElementById("refresh").addEventListener("click",()=>loadSources().then(()=>status("فهرست منابع به‌روزرسانی شد.")).catch(e=>status(e.message)));
+document.getElementById("refresh").addEventListener("click",()=>Promise.all([loadSources(),loadOverview(),loadCountries(),loadConfigs()]).then(()=>status("پنل به‌روزرسانی شد.")).catch(e=>status(e.message)));
 document.getElementById("logout").addEventListener("click",async()=>{try{await api("/api/v1/auth/logout",{method:"POST",body:"{}"});}catch{}window.azadv2rayRole="";await showSession();});
 showSession();
 </script></body></html>`;
