@@ -80,3 +80,38 @@ export function publicSourceSummary(sources: SourceRow[]): {
     publishableCount: safeSources.filter(source => source.publishable).length
   };
 }
+
+export function normalizeFilePagination(limitInput: string | null, offsetInput: string | null): { limit: number; offset: number } {
+  const parsedLimit = limitInput === null ? 100 : Number(limitInput);
+  const parsedOffset = offsetInput === null ? 0 : Number(offsetInput);
+  if (!Number.isInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > 200) {
+    throw new Error("limit must be an integer between 1 and 200");
+  }
+  if (!Number.isInteger(parsedOffset) || parsedOffset < 0 || parsedOffset > 1000000) {
+    throw new Error("offset must be a non-negative integer no greater than 1000000");
+  }
+  return { limit: parsedLimit, offset: parsedOffset };
+}
+
+export async function listSourceFiles(
+  env: Env,
+  sourceId: string,
+  limit: number,
+  offset: number
+): Promise<{ total: number; files: Array<{
+  path: string; content_sha: string | null; size_bytes: number; status: string;
+  last_fetched_at: string | null; last_error: string | null;
+}> }> {
+  const source = await env.DB.prepare("SELECT id FROM sources WHERE id = ? LIMIT 1")
+    .bind(sourceId).first<{ id: string }>();
+  if (!source) throw new Error("Source not found");
+  const count = await env.DB.prepare("SELECT COUNT(*) AS count FROM source_files WHERE source_id = ?")
+    .bind(sourceId).first<{ count: number }>();
+  const result = await env.DB.prepare(
+    "SELECT path, content_sha, size_bytes, status, last_fetched_at, last_error FROM source_files WHERE source_id = ? ORDER BY path LIMIT ? OFFSET ?"
+  ).bind(sourceId, limit, offset).all();
+  return { total: count?.count ?? 0, files: result.results as Array<{
+    path: string; content_sha: string | null; size_bytes: number; status: string;
+    last_fetched_at: string | null; last_error: string | null;
+  }> };
+}
