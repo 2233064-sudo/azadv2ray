@@ -7,7 +7,7 @@
     "node": ">=22.19.0"
   },
   "scripts": {
-    "check": "node --check recovery/worker.bundle.js && node --check recovery/parser-reference.mjs && node --check scripts/smoke.mjs && node --check scripts/security-static.mjs && node --check tests/parser.test.mjs && node scripts/security-static.mjs",
+    "check": "node --check recovery/worker.bundle.js && node --check recovery/parser-reference.mjs && node --check recovery/source-reference.mjs && node --check scripts/smoke.mjs && node --check scripts/security-static.mjs && node --check tests/parser.test.mjs && node --check tests/source-discovery.test.mjs && node scripts/security-static.mjs",
     "test:unit": "node --test tests/*.test.mjs",
     "test:smoke": "node scripts/smoke.mjs",
     "test": "npm run check && npm run test:unit && npm run test:smoke",
