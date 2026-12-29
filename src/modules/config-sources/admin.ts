@@ -61,3 +61,22 @@ export async function setSourceEnabled(env: Env, sourceId: string, enabled: bool
       .bind(crypto.randomUUID(), actorId, enabled ? "source.enabled" : "source.disabled", sourceId, JSON.stringify({ enabled }))
   ]);
 }
+
+export function publicSourceSummary(sources: SourceRow[]): {
+  sources: Array<{ id: string; name: string; repository: string; enabled: boolean; licenseStatus: string; publishable: boolean }>;
+  publishableCount: number;
+} {
+  const safeSources = sources.map(source => ({
+    id: source.id,
+    name: source.name,
+    repository: source.repository,
+    enabled: source.enabled === 1,
+    licenseStatus: source.license_status,
+    publishable: source.enabled === 1 && source.license_status === "approved" &&
+      typeof source.license_evidence === "string" && source.license_evidence.trim().length >= 10
+  }));
+  return {
+    sources: safeSources,
+    publishableCount: safeSources.filter(source => source.publishable).length
+  };
+}
