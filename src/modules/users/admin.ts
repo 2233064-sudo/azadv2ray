@@ -42,12 +42,14 @@ export async function setManagedUserStatus(
   env: Env,
   userId: string,
   status: "pending" | "active" | "blocked",
-  actorId: string
+  actorId: string,
+  actorRole: "owner" | "admin"
 ): Promise<void> {
   const target = await env.DB.prepare("SELECT id, role FROM users WHERE id = ? LIMIT 1")
     .bind(userId).first<{ id: string; role: string }>();
   if (!target) throw new Error("User not found");
   if (target.role === "owner") throw new Error("Owner status cannot be changed here");
+  if (actorRole !== "owner" && target.role !== "user") throw new Error("Only the owner can change administrator status");
   if (target.id === actorId) throw new Error("Cannot change your own account status");
   await env.DB.batch([
     env.DB.prepare("UPDATE users SET status = ? WHERE id = ?").bind(status, userId),
