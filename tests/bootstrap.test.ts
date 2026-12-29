@@ -53,6 +53,15 @@ describe("owner bootstrap", () => {
     expect(getAttempts()).toBe(1);
   });
 
+  it("validates the email format after bootstrap authorization", async () => {
+    const { env } = rateLimitEnv();
+    await expect(bootstrapOwner(env, {
+      email: "not-an-email",
+      password: "a-very-long-password",
+      bootstrapToken: "a".repeat(40)
+    }, "203.0.113.12")).rejects.toThrow("Invalid email");
+  });
+
   it("blocks bootstrap after five invalid attempts in the rate window", async () => {
     const { env, getAttempts } = rateLimitEnv();
     for (let i = 0; i < 5; i++) {
