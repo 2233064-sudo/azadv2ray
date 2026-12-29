@@ -34,6 +34,11 @@ describe("Worker HTTP boundary", () => {
     expect(policy).toContain(`script-src 'nonce-${scriptNonce}'`);
     expect(policy).toContain(`style-src 'nonce-${styleNonce}'`);
     expect(policy).not.toContain("unsafe-inline");
+    const secondResponse = await call("/");
+    const secondHtml = await secondResponse.text();
+    const secondNonce = /<script nonce="([^"]+)">/.exec(secondHtml)?.[1];
+    expect(secondNonce).toBeTruthy();
+    expect(secondNonce).not.toBe(scriptNonce);
   });
 
   it("reports healthy only when D1 responds", async () => {
