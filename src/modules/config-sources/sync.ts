@@ -75,7 +75,7 @@ export async function syncApprovedSource(env: Env, sourceId: string): Promise<Sy
     for (const file of existing.results) {
       if (!currentPaths.has(file.path)) {
         inventoryStatements.push(env.DB.prepare(
-          "UPDATE source_files SET status = 'missing' WHERE source_id = ? AND path = ?"
+          "UPDATE source_files SET status = 'missing', last_fetched_at = NULL WHERE source_id = ? AND path = ?"
         ).bind(sourceId, file.path));
       }
     }
