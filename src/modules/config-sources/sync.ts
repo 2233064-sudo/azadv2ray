@@ -6,7 +6,12 @@ interface SourceRow {
   id: string; name: string; repository: string; branch: string; enabled: number;
   license_status: SourceDefinition["licenseStatus"]; priority: number;
 }
-interface FileRow { path: string; last_fetched_at: string | null; }
+interface FileRow {
+  path: string;
+  content_sha: string | null;
+  status: string;
+  last_fetched_at: string | null;
+}
 
 export interface SyncResult {
   sourceId: string;
@@ -14,7 +19,8 @@ export interface SyncResult {
   inserted: number;
   filesInventoried: number;
   filesFetched: number;
-  status: "completed";
+  filesFailed: number;
+  status: "completed" | "partial";
 }
 
 async function runBatches(env: Env, statements: D1PreparedStatement[], chunkSize = 100): Promise<number> {
@@ -47,7 +53,7 @@ export async function syncApprovedSource(env: Env, sourceId: string): Promise<Sy
 
   try {
     const existing = await env.DB.prepare(
-      "SELECT path, last_fetched_at FROM source_files WHERE source_id = ?"
+      "SELECT path, content_sha, status, last_fetched_at FROM source_files WHERE source_id = ?"
     ).bind(sourceId).all<FileRow>();
     const discovery = await discoverSourceData(source, env.GITHUB_TOKEN, existing.results);
     const currentPaths = new Set(discovery.inventory.map(file => file.sourcePath));
@@ -63,7 +69,14 @@ export async function syncApprovedSource(env: Env, sourceId: string): Promise<Sy
           raw_url = excluded.raw_url,
           content_sha = excluded.content_sha,
           size_bytes = excluded.size_bytes,
-          status = CASE WHEN source_files.status = 'fetched' THEN 'fetched' ELSE 'discovered' END
+          status = CASE
+            WHEN source_files.status = 'fetched' AND source_files.content_sha = excluded.content_sha THEN 'fetched'
+            ELSE 'discovered'
+          END,
+          last_error = CASE
+            WHEN source_files.content_sha = excluded.content_sha THEN source_files.last_error
+            ELSE NULL
+          END
       `).bind(fileId, sourceId, file.sourcePath, file.rawUrl, file.sourceFileSha, file.sourceFileSize));
       if (file.countryCode !== "ZZ") countries.set(file.countryCode, countryNameFromCode(file.countryCode));
     }
@@ -99,22 +112,34 @@ export async function syncApprovedSource(env: Env, sourceId: string): Promise<Sy
         "INSERT OR IGNORE INTO configs (id, config_hash, protocol, uri, country_code, tier, source_id, source_file_id, status) VALUES (?, ?, ?, ?, ?, 'public', ?, ?, 'review')"
       ).bind(crypto.randomUUID(), hash, item.protocol, item.uri, item.countryCode, sourceId, fileId ?? null));
     }
+    const failedStatements = discovery.failures.map(failure => env.DB.prepare(
+      "UPDATE source_files SET status = 'error', last_error = ? WHERE source_id = ? AND path = ?"
+    ).bind(failure.reason, sourceId, failure.path));
+    await runBatches(env, failedStatements);
+
     const inserted = await runBatches(env, configStatements);
     const finishedAt = new Date().toISOString();
+    const partial = discovery.failures.length > 0;
+    const summary = partial
+      ? `فهرست کامل شد؛ ${discovery.files.length} فایل دریافت و ${discovery.failures.length} فایل با خطا/محدودیت مواجه شد. کانفیگ‌ها فقط در وضعیت review هستند.`
+      : "Full file tree inventoried; selected files fetched; country is source-path-derived; configs remain review-only";
     await env.DB.prepare(
-      "UPDATE source_sync_history SET finished_at = ?, status = 'completed', discovered_count = ?, fetched_count = ?, summary = ? WHERE id = ?"
+      "UPDATE source_sync_history SET finished_at = ?, status = ?, discovered_count = ?, fetched_count = ?, error_count = ?, summary = ? WHERE id = ?"
     ).bind(
-      finishedAt, discovery.configs.length, discovery.files.length,
-      "Full file tree inventoried; oldest files fetched first; country is source-path-derived; configs remain review-only",
-      syncId
+      finishedAt, partial ? "partial" : "completed", discovery.configs.length,
+      discovery.files.length, discovery.failures.length, summary, syncId
     ).run();
     await env.DB.prepare(
-      "UPDATE sources SET last_checked_at = ?, last_success_at = ?, last_error = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?"
-    ).bind(finishedAt, finishedAt, sourceId).run();
+      "UPDATE sources SET last_checked_at = ?, last_success_at = CASE WHEN ? = 0 THEN ? ELSE last_success_at END, last_error = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?"
+    ).bind(
+      finishedAt, discovery.failures.length, finishedAt,
+      partial ? `${discovery.failures.length} فایل در این نوبت دریافت نشد.` : null, sourceId
+    ).run();
     return {
       sourceId, discovered: discovery.configs.length, inserted,
       filesInventoried: discovery.inventory.length, filesFetched: discovery.files.length,
-      status: "completed"
+      filesFailed: discovery.failures.length,
+      status: partial ? "partial" : "completed"
     };
   } catch (error) {
     const message = error instanceof Error ? error.message.slice(0, 500) : "Unknown sync error";
