@@ -32,6 +32,27 @@ jobs:
           name: azadv2ray-staging-bundle
           path: dist/
           if-no-files-found: error
+
+  browser-smoke:
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.24.0
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - name: Install pinned browser test runtime
+        run: npm install --no-save --package-lock=false playwright@1.66.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Test real browser, CSP and mobile RTL layout
+        run: node scripts/browser-smoke.mjs
+
   publish-bundle:
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop/foundation'
     needs: quality
