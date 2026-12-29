@@ -73,3 +73,20 @@
 - فعال‌سازی منبع مستلزم مجوز approved و شواهد مستند است.
 
 این بررسی ایستا جایگزین penetration test، بررسی کامل منطق، یا تست HTTP زنده روی محیط Cloudflare نیست.
+
+## نتیجه نهایی CI این مرحله
+
+آخرین اجرای CI روی شاخه ممیزی با نتیجه success تمام شد:
+- `npm audit --audit-level=high`: صفر آسیب‌پذیری گزارش‌شده.
+- `node --check`: bundle و اسکریپت‌های تست از نظر syntax معتبرند.
+- 12 invariant امنیتی ایستا: همگی موفق.
+- smoke test محلی Worker و D1: موفق.
+- لینک اجرا: https://github.com/2233064-sudo/azadv2ray/actions/runs/52537899547
+
+## بررسی مجوز upstream
+
+- Proxy Atlas: فایل LICENSE/COPYING پیدا نشد؛ مجوز بازنشر از طریق سرویس ثالث اثبات نشده است.
+- AzadNet Clash: فایل LICENSE/COPYING پیدا نشد؛ README آدرس‌های Subscription عمومی را معرفی می‌کند، اما اجازه mirror و بازنشر مستقل را صریح نمی‌کند.
+- ZEUS: مجوز All Rights Reserved، بازنشر/میزبانی/ساخت مشتق را بدون اجازه کتبی ممنوع می‌کند.
+
+در نتیجه هر سه منبع غیرفعال باقی می‌مانند. هیچ کانفیگی از آن‌ها دریافت یا منتشر نشده است.
