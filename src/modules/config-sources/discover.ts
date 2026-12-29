@@ -6,6 +6,25 @@ export interface DiscoveredConfig extends ExtractedConfig {
   sourceId: string;
   sourceRepository: string;
   sourcePath: string;
+  sourceFileSha: string;
+  sourceFileSize: number;
+  rawUrl: string;
+  countryCode: string;
+}
+
+export function countryCodeFromSourcePath(path: string): string {
+  const match = /^results\/countries\/([A-Z]{2})\//.exec(path)
+    ?? /^(?:proxy|proxy_vip)\/([A-Z]{2})\.txt$/.exec(path);
+  const code = match?.[1];
+  if (!code) return "ZZ";
+  const name = new Intl.DisplayNames(["fa"], { type: "region" }).of(code);
+  return name && name !== code ? code : "ZZ";
+}
+
+export function countryNameFromCode(code: string): string {
+  if (code === "ZZ") return "نامشخص";
+  const name = new Intl.DisplayNames(["fa"], { type: "region" }).of(code);
+  return name && name !== code ? name : "نامشخص";
 }
 
 const MAX_FILES_PER_SYNC = 50;
@@ -44,7 +63,11 @@ export async function discoverConfigsFromSource(
         ...config,
         sourceId: source.id,
         sourceRepository: source.repository,
-        sourcePath: file.path
+        sourcePath: file.path,
+        sourceFileSha: file.sha,
+        sourceFileSize: bytes.byteLength,
+        rawUrl: file.download_url,
+        countryCode: countryCodeFromSourcePath(file.path)
       });
     }
   }
