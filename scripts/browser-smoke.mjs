@@ -41,6 +41,7 @@ try {
   browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
   const consoleErrors = [];
+  const expectedAuth401 = [];
   const pageErrors = [];
   await page.addInitScript(() => {
     window.__cspViolations = [];
@@ -52,7 +53,9 @@ try {
     });
   });
   page.on("console", message => {
-    if (message.type() === "error") consoleErrors.push(message.text());
+    if (message.type() !== "error") return;
+    if (message.text().includes("401 (Unauthorized)")) expectedAuth401.push(message.text());
+    else consoleErrors.push(message.text());
   });
   page.on("pageerror", error => pageErrors.push(error.message));
 
@@ -88,6 +91,7 @@ try {
   assert.ok(viewport.documentWidth <= viewport.width + 1, "mobile layout overflows horizontally: " + JSON.stringify(viewport));
   assert.deepEqual(await page.evaluate(() => window.__cspViolations), [], "CSP blocked a required resource");
   assert.deepEqual(pageErrors, [], "browser JavaScript runtime errors");
+  assert.equal(expectedAuth401.length, 1, "only the expected initial unauthenticated session check should return 401");
   assert.deepEqual(consoleErrors, [], "browser console errors");
 
   await page.locator("#logout").click();
@@ -95,6 +99,7 @@ try {
   await page.locator("#dashboard").waitFor({ state: "hidden", timeout: 10000 });
   assert.deepEqual(await page.evaluate(() => window.__cspViolations), [], "CSP violation after logout");
   assert.deepEqual(pageErrors, [], "browser JavaScript runtime errors after logout");
+  assert.equal(expectedAuth401.length, 2, "logout should produce exactly one further expected unauthenticated session check");
   assert.deepEqual(consoleErrors, [], "browser console errors after logout");
 
   console.log("PASS: Chromium browser, nonce CSP, Persian RTL login/bootstrap/dashboard/logout and 390px mobile layout");
