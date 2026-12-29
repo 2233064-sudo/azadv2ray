@@ -82,16 +82,6 @@ try {
   }, 403);
   await expectStatus("/sub/invalid", undefined, 404);
 
-  const bootstrapRequest = {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-bootstrap-token": "wrong-ci-token", "cf-connecting-ip": "203.0.113.99" },
-    body: JSON.stringify({ email: "ci-owner@example.invalid", password: "ci-only-password-never-used" })
-  };
-  for (let attempt = 0; attempt < 5; attempt++) {
-    await expectStatus("/api/v1/admin/bootstrap", bootstrapRequest, 401);
-  }
-  await expectStatus("/api/v1/admin/bootstrap", bootstrapRequest, 429);
-
   const bootstrapSuccess = await expectStatus("/api/v1/admin/bootstrap", {
     method: "POST",
     headers: {
@@ -104,6 +94,16 @@ try {
     })
   }, 201);
   assert.ok((await bootstrapSuccess.json()).userId);
+
+  const bootstrapRequest = {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-bootstrap-token": "wrong-ci-token", "cf-connecting-ip": "203.0.113.99" },
+    body: JSON.stringify({ email: "ci-owner@example.invalid", password: "ci-only-password-never-used" })
+  };
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await expectStatus("/api/v1/admin/bootstrap", bootstrapRequest, 401);
+  }
+  await expectStatus("/api/v1/admin/bootstrap", bootstrapRequest, 429);
 
   const ownerLogin = await expectStatus("/api/v1/auth/login", {
     method: "POST",
