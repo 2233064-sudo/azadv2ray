@@ -2,7 +2,12 @@ import type { SourceDefinition } from "../../types";
 import { extractConfigUris, type ExtractedConfig } from "../config-engine/extract";
 import { listRepositoryDataFiles, type GithubFile } from "./github";
 
-export interface SourceFileHistory { path: string; last_fetched_at: string | null; }
+export interface SourceFileHistory {
+  path: string;
+  content_sha?: string | null;
+  status?: string;
+  last_fetched_at: string | null;
+}
 export interface SourceFileRecord {
   sourcePath: string;
   sourceFileSha: string;
@@ -23,6 +28,7 @@ export interface SourceDiscoveryResult {
   configs: DiscoveredConfig[];
   files: SourceFileRecord[];
   inventory: SourceFileRecord[];
+  failures: Array<{ path: string; reason: string }>;
 }
 
 export function countryCodeFromSourcePath(path: string): string {
@@ -43,15 +49,26 @@ export function countryNameFromCode(code: string): string {
 const MAX_FILES_PER_SYNC = 50;
 const MAX_FILE_BYTES = 1_000_000;
 
-export function selectFilesForSync<T extends { path: string }>(
+export function selectFilesForSync<T extends { path: string; sha?: string }>(
   files: T[],
   history: SourceFileHistory[],
   limit = MAX_FILES_PER_SYNC
 ): T[] {
-  const fetchedAt = new Map(history.map(item => [item.path, item.last_fetched_at ? Date.parse(item.last_fetched_at) || 0 : 0]));
+  const previous = new Map(history.map(item => [item.path, item]));
   return [...files].sort((a, b) => {
-    const ageA = fetchedAt.get(a.path) ?? 0;
-    const ageB = fetchedAt.get(b.path) ?? 0;
+    const oldA = previous.get(a.path);
+    const oldB = previous.get(b.path);
+    const priority = (file: T, old: SourceFileHistory | undefined): number => {
+      if (!old) return 0;
+      if (old.status !== "fetched" || !old.last_fetched_at) return 1;
+      if (file.sha && old.content_sha && file.sha !== old.content_sha) return 0;
+      return 2;
+    };
+    const rankA = priority(a, oldA);
+    const rankB = priority(b, oldB);
+    if (rankA !== rankB) return rankA - rankB;
+    const ageA = oldA?.last_fetched_at ? Date.parse(oldA.last_fetched_at) || 0 : 0;
+    const ageB = oldB?.last_fetched_at ? Date.parse(oldB.last_fetched_at) || 0 : 0;
     return ageA - ageB || a.path.localeCompare(b.path);
   }).slice(0, limit);
 }
@@ -79,43 +96,62 @@ export async function discoverSourceData(
   const selectedFiles = selectFilesForSync(allFiles, history);
   const configs: DiscoveredConfig[] = [];
   const fetchedFiles: SourceFileRecord[] = [];
+  const failures: Array<{ path: string; reason: string }> = [];
   for (const file of selectedFiles) {
     if (configs.length >= 400) break;
-    if (file.size < 1 || file.size > MAX_FILE_BYTES || !file.download_url) continue;
-    const url = new URL(file.download_url);
-    if (url.protocol !== "https:" || url.hostname !== "raw.githubusercontent.com") {
-      throw new Error("Untrusted source download URL");
+    if (file.size < 1) {
+      failures.push({ path: file.path, reason: "فایل خالی است." });
+      continue;
     }
-    const response = await fetch(url, {
-      redirect: "error",
-      signal: AbortSignal.timeout(12000),
-      headers: { "User-Agent": "AZADV2RAY-Source-Manager" }
-    });
-    if (!response.ok) continue;
-    const declaredLength = Number(response.headers.get("content-length") ?? "0");
-    if (declaredLength > MAX_FILE_BYTES) continue;
-    const bytes = await response.arrayBuffer();
-    if (bytes.byteLength > MAX_FILE_BYTES) continue;
-    const fileRecord = { ...toRecord(file), sourceFileSize: bytes.byteLength };
-    fetchedFiles.push(fileRecord);
-    const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
-    for (const config of extractConfigUris(text, Math.min(500, 400 - configs.length))) {
-      if (configs.length >= 400) break;
-      configs.push({
-        ...config,
-        sourceId: source.id,
-        sourceRepository: source.repository,
-        sourcePath: file.path,
-        sourceFileSha: file.sha,
-        sourceFileSize: bytes.byteLength,
-        rawUrl: file.download_url,
-        countryCode: fileRecord.countryCode
+    if (file.size > MAX_FILE_BYTES) {
+      failures.push({ path: file.path, reason: "حجم فایل از سقف ۱ مگابایت بیشتر است." });
+      continue;
+    }
+    if (!file.download_url) {
+      failures.push({ path: file.path, reason: "نشانی دریافت فایل موجود نیست." });
+      continue;
+    }
+    try {
+      const url = new URL(file.download_url);
+      if (url.protocol !== "https:" || url.hostname !== "raw.githubusercontent.com") {
+        throw new Error("Untrusted source download URL");
+      }
+      const response = await fetch(url, {
+        redirect: "error",
+        signal: AbortSignal.timeout(12000),
+        headers: { "User-Agent": "AZADV2RAY-Source-Manager" }
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const declaredLength = Number(response.headers.get("content-length") ?? "0");
+      if (declaredLength > MAX_FILE_BYTES) throw new Error("حجم اعلام‌شده فایل بیش از حد مجاز است.");
+      const bytes = await response.arrayBuffer();
+      if (bytes.byteLength > MAX_FILE_BYTES) throw new Error("حجم واقعی فایل بیش از حد مجاز است.");
+      const fileRecord = { ...toRecord(file), sourceFileSize: bytes.byteLength };
+      fetchedFiles.push(fileRecord);
+      const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+      for (const config of extractConfigUris(text, Math.min(500, 400 - configs.length))) {
+        if (configs.length >= 400) break;
+        configs.push({
+          ...config,
+          sourceId: source.id,
+          sourceRepository: source.repository,
+          sourcePath: file.path,
+          sourceFileSha: file.sha,
+          sourceFileSize: bytes.byteLength,
+          rawUrl: file.download_url,
+          countryCode: fileRecord.countryCode
+        });
+      }
+    } catch (error) {
+      failures.push({
+        path: file.path,
+        reason: error instanceof Error ? error.message.slice(0, 300) : "خطای ناشناخته دریافت فایل"
       });
     }
   }
   const unique = new Map<string, DiscoveredConfig>();
   for (const item of configs) if (!unique.has(item.uri)) unique.set(item.uri, item);
-  return { configs: [...unique.values()], files: fetchedFiles, inventory };
+  return { configs: [...unique.values()], files: fetchedFiles, inventory, failures };
 }
 
 export async function discoverConfigsFromSource(
