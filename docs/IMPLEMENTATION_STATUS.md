@@ -119,18 +119,19 @@ Run 52534555812 روی commit 4f4ef1645e09abadbc199bf8706ae6b3739af43e با مو
 
 این شاخه از develop/foundation ساخته شده و شامل اصلاحات زیر است:
 - CSP برای هر پاسخ HTML nonce تصادفی مجزا می‌سازد؛ script و style فقط با nonce اجرا می‌شوند و unsafe-inline حذف شده است.
-- bootstrap مالک با جدول موجود auth_rate_limits محدود شده است: پنج توکن اشتباه در پنجره ۱۵ دقیقه‌ای باعث مسدودی ۱۵ دقیقه‌ای همان IP می‌شود.
+- bootstrap مالک با جدول موجود auth_rate_limits محدود شده است: پنج توکن اشتباه در پنجره ۱۵ دقیقه‌ای باعث مسدودی ۱۵ دقیقه‌ای همان IP می‌شود. ورود مدیر نیز اکنون هم bucket مستقل IP و هم bucket IP+ایمیل دارد تا چرخاندن ایمیل، محدودیت IP را دور نزند.
 - پاسخ bootstrap برای IP مسدودشده HTTP 429 می‌دهد.
 - تست‌های CSP nonce، یکتایی nonce، اعتبارسنجی ایمیل و rate limit اضافه شده‌اند.
 - پیکربندی پیش‌فرض Wrangler به Worker توسعه‌ای با D1 placeholder منتقل شده؛ شناسه D1 تولید از پیکربندی پیش‌فرض حذف شده است.
 - اسکریپت‌های deploy مستقیم staging و production حذف شده‌اند؛ build فقط dry-run است.
 - GitHub Actions به SHA ثابت pin شده‌اند و CI شاخه‌های audit/** را نیز بررسی می‌کند.
 
-آخرین اجرای CI روی commit eede6a82ad30c845ad5cc204def8eaa1c9104f25 با نتیجه success پایان یافت:
-- 20 فایل تست و 71 آزمون: موفق.
+آخرین اجرای CI روی commit 9c3d55e90c2852a4f7cd1986a466bce55cfbf17d با نتیجه success پایان یافت:
+- 21 فایل تست و 73 آزمون: موفق.
 - TypeScript: موفق.
 - npm audit: صفر آسیب‌پذیری high/critical.
 - release safety gate: موفق.
+- login rate-limit tests برای IP-wide و IP+email: موفق.
 - Wrangler dry-run build: موفق.
 - انتشار artifact و smoke staging در این شاخه عمداً skipped شدند؛ هیچ deploy انجام نشد.
 
