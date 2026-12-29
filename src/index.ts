@@ -2,6 +2,7 @@ import type { Env } from "./types";
 import { bootstrapOwner } from "./modules/users/bootstrap";
 import { listManagedSources, approveSourceLicense, setSourceEnabled } from "./modules/config-sources/admin";
 import { syncApprovedSource } from "./modules/config-sources/sync";
+import { getAdminOverview, listConfigReview, listCountryStats, setCountryEnabled } from "./modules/config-engine/admin";
 import { login, currentUser, logout, sessionCookie, clearSessionCookie, readSessionCookie } from "./modules/users/auth";
 import { SOURCE_REGISTRY, publishableSources } from "./modules/config-sources/registry";
 
@@ -214,6 +215,38 @@ export default {
       const actor = await currentUser(env, readSessionCookie(request));
       if (!actor || (actor.role !== "owner" && actor.role !== "admin")) {
         return json({ error: "unauthorized" }, 401);
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/admin/overview") {
+        return json({ overview: await getAdminOverview(env) });
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/admin/configs") {
+        try {
+          return json({ configs: await listConfigReview(env, url.searchParams.get("status")) });
+        } catch (error) {
+          return json({ error: error instanceof Error ? error.message : "invalid_filter" }, 400);
+        }
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/admin/countries") {
+        return json({ countries: await listCountryStats(env) });
+      }
+      const countryMatch = /^\\/api\\/v1\\/admin\\/countries\\/([A-Z]{2})\\/enable$/.exec(url.pathname);
+      if (request.method === "POST" && countryMatch) {
+        let body: Record<string, unknown>;
+        try { body = JSON.parse(await request.text()) as Record<string, unknown>; }
+        catch { return json({ error: "invalid_json" }, 400); }
+        if (typeof body.enabled !== "boolean") return json({ error: "enabled_boolean_required" }, 400);
+        try {
+          await setCountryEnabled(env, countryMatch[1] ?? "", body.enabled);
+          return json({ ok: true, enabled: body.enabled });
+        } catch (error) {
+          return json({ error: error instanceof Error ? error.message : "country_update_failed" }, 404);
+        }
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/admin/sync-history") {
+        const result = await env.DB.prepare(
+          "SELECT id, source_id, started_at, finished_at, status, discovered_count, fetched_count, error_count, summary FROM source_sync_history ORDER BY started_at DESC LIMIT 100"
+        ).all();
+        return json({ history: result.results });
       }
       if (request.method === "GET" && url.pathname === "/api/v1/admin/sources") {
         return json({ sources: await listManagedSources(env) });
