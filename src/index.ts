@@ -19,12 +19,14 @@ function bodyFailure(error: unknown): Response {
   return json({ error: "invalid_json" }, 400);
 }
 function html(): Response {
+  const nonceBytes = crypto.getRandomValues(new Uint8Array(16));
+  const nonce = btoa(String.fromCharCode(...nonceBytes));
   const page = `<!doctype html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark"><title>AZADV2RAY | پنل مدیریت</title>
-<style>
+<style nonce="${nonce}">
 :root{font-family:Tahoma,Arial,sans-serif;color-scheme:dark;background:#0b1220;color:#f5f7fb;font-size:18px}
 *{box-sizing:border-box}body{margin:0;background:#0b1220;color:#f5f7fb;line-height:1.7}
 main{width:min(980px,100%);margin:auto;padding:20px}
@@ -94,7 +96,7 @@ a{color:#9bc5ff}button:focus,input:focus,textarea:focus{outline:3px solid #facc1
 </section>
 <footer class="muted"><small>اعتبار ساختاری کانفیگ به معنی اتصال سالم نیست. هیچ کانفیگی بدون آزمون مستقل سالم اعلام نمی‌شود.</small></footer>
 </main>
-<script>
+<script nonce="${nonce}">
 const statusBox=document.getElementById("status");
 function status(message){statusBox.textContent=message;}
 async function api(path,options){
@@ -297,7 +299,7 @@ showSession();
     "cache-control": "no-store",
     "x-content-type-options": "nosniff",
     "referrer-policy": "no-referrer",
-    "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+    "content-security-policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`
   }});
 }
 
@@ -383,12 +385,13 @@ export default {
           email: body.email,
           password: body.password,
           bootstrapToken: request.headers.get("x-bootstrap-token") ?? ""
-        });
+        }, request.headers.get("cf-connecting-ip") ?? "unknown");
         return json({ ok: true, userId: result.userId }, 201);
       } catch (error) {
         const message = error instanceof Error ? error.message : "Bootstrap failed";
         const status = message === "Bootstrap authorization failed" ? 401
-          : message === "Bootstrap is already closed" ? 409 : 400;
+          : message === "Bootstrap is already closed" ? 409
+          : message === "Bootstrap temporarily blocked" ? 429 : 400;
         return json({ error: message }, status);
       }
     }
