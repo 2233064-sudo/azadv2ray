@@ -229,7 +229,7 @@ export default {
       if (request.method === "GET" && url.pathname === "/api/v1/admin/countries") {
         return json({ countries: await listCountryStats(env) });
       }
-      const countryMatch = /^\\/api\\/v1\\/admin\\/countries\\/([A-Z]{2})\\/enable$/.exec(url.pathname);
+      const countryMatch = /^\/api\/v1\/admin\/countries\/([A-Z]{2})\/enable$/.exec(url.pathname);
       if (request.method === "POST" && countryMatch) {
         let body: Record<string, unknown>;
         try { body = JSON.parse(await request.text()) as Record<string, unknown>; }
