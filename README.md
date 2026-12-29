@@ -31,6 +31,8 @@
 
 - [گزارش ممیزی](AUDIT_2026-12-29.md)
 - [وضعیت بازیابی](docs/RECOVERY_STATUS.md)
+- [فهرست منابع](docs/SOURCE_INVENTORY.md)
+- [بررسی مجوزها](docs/LICENSING.md)
 - [فهرست API مشاهده‌شده](docs/API_INVENTORY.md)
 - [سیاست امنیت](SECURITY.md)
 - [باندل بازیابی staging](recovery/worker.bundle.js)
