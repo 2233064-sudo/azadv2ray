@@ -14,7 +14,12 @@ export interface IssueSubscriptionInput {
 export function formatSubscription(uris: string[], format: SubscriptionFormat): { body: string; contentType: string } {
   if (format === "json") return { body: JSON.stringify({ configs: uris }), contentType: "application/json; charset=utf-8" };
   const joined = uris.join("\n");
-  if (format === "base64") return { body: btoa(unescape(encodeURIComponent(joined))), contentType: "text/plain; charset=utf-8" };
+  if (format === "base64") {
+    const bytes = new TextEncoder().encode(joined);
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return { body: btoa(binary), contentType: "text/plain; charset=utf-8" };
+  }
   return { body: joined, contentType: "text/plain; charset=utf-8" };
 }
 
