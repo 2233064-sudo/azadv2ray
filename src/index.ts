@@ -121,13 +121,13 @@ async function loadSources(){
         inventory.hidden=false;inventory.replaceChildren();
         const summary=document.createElement("p");summary.textContent="تعداد فایل‌های ثبت‌شده: "+result.total+" | نمایش: "+result.files.length+" از "+result.total;inventory.append(summary);
         result.files.forEach(file=>{
-          const line=document.createElement("small");line.textContent=file.path+" | "+file.status+" | "+file.size_bytes+" bytes | آخرین دریافت: "+(file.last_fetched_at||"هنوز دریافت نشده");
+          const line=document.createElement("small");line.textContent=file.path+" | "+file.status+" | "+file.size_bytes+" bytes | آخرین دریافت: "+(file.last_fetched_at||"هنوز دریافت نشده")+(file.last_error?" | خطا: "+file.last_error:"");
           const wrapper=document.createElement("p");wrapper.append(line);inventory.append(wrapper);
         });
         if(!result.files.length){const empty=document.createElement("p");empty.textContent="هنوز فایل منبعی ثبت نشده است.";inventory.append(empty);}
       }catch(e){status(e.message);}
     },"secondary"));
-    actions.append(button("همگام‌سازی",async()=>{try{const result=await api("/api/v1/admin/sources/"+encodeURIComponent(source.id)+"/sync",{method:"POST",body:"{}"});status("همگام‌سازی تمام شد. کشف: "+result.discovered+" | ثبت جدید: "+result.inserted);await loadSyncHistory();await loadOverview();}catch(e){status(e.message);}}));
+    actions.append(button("همگام‌سازی",async()=>{try{const result=await api("/api/v1/admin/sources/"+encodeURIComponent(source.id)+"/sync",{method:"POST",body:"{}"});status("همگام‌سازی "+(result.status==="partial"?"ناقص":"کامل")+" شد. کشف: "+result.discovered+" | ثبت جدید: "+result.inserted+" | فایل‌های دریافت‌شده: "+result.filesFetched+" | خطاها: "+(result.filesFailed||0));await loadSyncHistory();await loadOverview();}catch(e){status(e.message);}}));
     card.append(actions,inventory);container.append(card);
   }
   if(!data.sources.length)container.textContent="هنوز منبعی ثبت نشده است.";
