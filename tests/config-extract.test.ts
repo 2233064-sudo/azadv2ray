@@ -8,6 +8,10 @@ describe("extractConfigUris", () => {
     expect(result).toHaveLength(1);
     expect(result[0]?.protocol).toBe("vless");
   });
+  it("extracts SOCKS4 and SOCKS5 URIs", () => {
+    const result = extractConfigUris("socks4://127.0.0.1:1080 socks5://127.0.0.1:1081 socks5h://127.0.0.1:1082");
+    expect(result.map(item => item.protocol)).toEqual(["socks4", "socks5", "socks5h"]);
+  });
   it("ignores malformed candidates", () => {
     expect(extractConfigUris("vless://broken trojan://bad")).toHaveLength(0);
   });
