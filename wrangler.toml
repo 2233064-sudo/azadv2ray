@@ -1,21 +1,22 @@
-name = "azadv2ray"
+name = "azadv2ray-dev"
 main = "src/index.ts"
 compatibility_date = "2026-12-29"
-workers_dev = true
+workers_dev = false
 
 [vars]
 APP_ENV = "development"
-PUBLIC_APP_NAME = "AZADV2RAY"
+PUBLIC_APP_NAME = "AZADV2RAY DEV"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "azadv2ray-db"
-database_id = "2db5d4a1-8171-40eb-8299-28f48fa84709"
+database_name = "azadv2ray-dev-db"
+database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
 
 [env.staging]
 name = "azadv2ray-staging"
+workers_dev = true
 vars = { APP_ENV = "staging", PUBLIC_APP_NAME = "AZADV2RAY STAGING" }
 
 [[env.staging.d1_databases]]
