@@ -10,7 +10,7 @@
 
 - مخزن `main` فاقد سورس اصلی برنامه بود.
 - باندل منتشرشده Worker آزمایشی و snapshot ساختار D1 در شاخه ممیزی حفظ شده‌اند.
-- CI محلی موفق شده است: syntax check، اتصال D1 محلی، صفحه اصلی و API عمومی منابع.
+- CI محلی موفق شده است: npm ci، syntax/security checks، 12 تست واحد، D1 محلی، پنل/API و آزمون‌های عدم احراز هویت و CSRF.
 - سورس اصلی TypeScript و زنجیره deploy تکرارپذیر production هنوز بازیابی نشده‌اند.
 - هیچ منبعی به دلیل وضعیت مجوز فعال نیست و هیچ کانفیگی در D1 موجود نیست.
 - Production deploy انجام نشده است.
@@ -33,6 +33,8 @@
 - [وضعیت بازیابی](docs/RECOVERY_STATUS.md)
 - [فهرست منابع](docs/SOURCE_INVENTORY.md)
 - [بررسی مجوزها](docs/LICENSING.md)
+- [بازبینی امنیتی](docs/SECURITY_REVIEW.md)
+- [تست‌های parser و source discovery](docs/PARSER_TESTING.md)
 - [چک‌لیست تحویل](docs/DELIVERY_CHECKLIST.md)
 - [فهرست API مشاهده‌شده](docs/API_INVENTORY.md)
 - [سیاست امنیت](SECURITY.md)
