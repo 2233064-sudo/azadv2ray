@@ -26,7 +26,7 @@ for (const [name, pattern] of checks) {
 for (const [name, pattern] of [
   ["eval", /\beval\s*\(/],
   ["Function constructor", /new Function\s*\(/],
-  ["direct innerHTML assignment", /\.innerHTML\s*=/],
+  ["HTML injection sinks", /\.innerHTML\b|\.insertAdjacentHTML\s*\(|\.outerHTML\s*=|document\.write\s*\(/],
   ["OS process execution", /child_process|Deno\.Command|Bun\.spawn/]
 ]) {
   assert.doesNotMatch(bundle, pattern, "Unexpected risky pattern: " + name);
