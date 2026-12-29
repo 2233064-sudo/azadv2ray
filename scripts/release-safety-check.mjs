@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import assert from "node:assert/strict";
 
 const root = new URL("../", import.meta.url);
@@ -9,6 +9,8 @@ const source = readFileSync(new URL("src/index.ts", root), "utf8");
 const bootstrap = readFileSync(new URL("src/modules/users/bootstrap.ts", root), "utf8");
 const auth = readFileSync(new URL("src/modules/users/auth.ts", root), "utf8");
 const workflow = readFileSync(new URL(".github/workflows/ci.yml", root), "utf8");
+const discovery = readFileSync(new URL("src/modules/config-sources/discover.ts", root), "utf8");
+const githubSource = readFileSync(new URL("src/modules/config-sources/github.ts", root), "utf8");
 
 assert.equal(packageJson.scripts["deploy:production"], undefined, "unguarded production deploy script must not exist");
 assert.equal(packageJson.scripts["deploy:staging"], undefined, "unguarded staging deploy script must not exist");
@@ -28,4 +30,17 @@ assert.ok(auth.includes('sha256("login-ip|"'), "login must retain the IP-wide ra
 const actionRefs = [...workflow.matchAll(/uses:\s+[^@\s]+@([^\s#]+)/g)].map(match => match[1]);
 assert.ok(actionRefs.length > 0 && actionRefs.every(ref => /^[a-f0-9]{40}$/.test(ref)), "all GitHub Actions must be pinned to immutable commit SHAs");
 assert.ok(workflow.includes("permissions:\n  contents: read"), "workflow default token permission must remain read-only");
+function walk(directory) {
+  return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+    const path = new URL(entry.name + (entry.isDirectory() ? "/" : ""), directory);
+    return entry.isDirectory() ? walk(path) : path.pathname.endsWith(".ts") ? [path] : [];
+  });
+}
+for (const file of walk(new URL("src/", root))) {
+  const code = readFileSync(file, "utf8");
+  assert.doesNotMatch(code, /\\.innerHTML\\b|\\.insertAdjacentHTML\\s*\\(|\\.outerHTML\\s*=|document\\.write\\s*\\(|\\beval\\s*\\(|new\\s+Function\\s*\\(/, "unsafe HTML/eval sink found in " + file.pathname);
+}
+assert.ok(githubSource.includes("const ALLOWED_REPOS = new Set("), "GitHub source repositories must remain allowlisted");
+assert.ok(discovery.includes('url.hostname !== "raw.githubusercontent.com"'), "source downloads must use the fixed raw GitHub host");
+assert.ok(discovery.includes('redirect: "error"'), "source downloads must reject redirects");
 console.log("PASS: release safety gates cover non-deployable Wrangler targets, nonce CSP and authentication rate limits");
