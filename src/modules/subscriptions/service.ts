@@ -65,7 +65,7 @@ export async function renderSubscription(env: Env, token: string): Promise<{ bod
   if (!subscription || subscription.revoked_at || subscription.user_status !== "active") return null;
   if (subscription.expires_at && Date.parse(subscription.expires_at) <= Date.now()) return null;
   const result = await env.DB.prepare(
-    "SELECT cfg.uri FROM configs cfg JOIN countries c ON c.code = cfg.country_code WHERE cfg.status = 'healthy' AND c.enabled = 1 ORDER BY cfg.created_at DESC LIMIT ?"
+    "SELECT cfg.uri FROM configs cfg JOIN countries c ON c.code = cfg.country_code JOIN sources src ON src.id = cfg.source_id AND src.enabled = 1 AND src.license_status = 'approved' WHERE cfg.status = 'healthy' AND c.enabled = 1 ORDER BY cfg.created_at DESC LIMIT ?"
   ).bind(subscription.max_configs).all<{ uri: string }>();
   const uris = result.results.map(row => row.uri);
   if (!uris.length) return { body: "", contentType: "text/plain; charset=utf-8" };
