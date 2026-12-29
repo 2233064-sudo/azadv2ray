@@ -4,6 +4,7 @@ import { clearSessionCookie, readSessionCookie, sessionCookie } from "../src/mod
 describe("session cookie helpers", () => {
   it("sets a secure host-only session cookie", () => {
     const cookie = sessionCookie("opaque-token");
+    expect(cookie).toContain("__Host-azadv2ray_session=");
     expect(cookie).toContain("HttpOnly");
     expect(cookie).toContain("Secure");
     expect(cookie).toContain("SameSite=Strict");
