@@ -25,7 +25,7 @@
 - فایل‌های TXT تنها پس از ثبت اجازه کتبی و فعال‌سازی صریح قابل دریافت خواهند بود.
 
 ### Proxy Atlas: `aradava/proxy-atlas`
-- 968 فایل در tree کامل: 956 TXT، 3 JSON، 1 YAML، 1 MJS، 1 TOML، 2 Python، 2 Markdown و asset.
+- 968 فایل در tree کامل: 956 TXT، 3 JSON، 1 YAML، 1 MJS، 1 TOML، 2 Python، 2 Markdown، 1 فایل `.gitignore` و asset.
 - 205 کد کشور در `results/countries/{CC}/`.
 - خروجی‌های هر کشور شامل `all.txt`, `http.txt`, `https.txt`, `socks4.txt`, `socks5.txt`.
 - مسیرهای مهم: `sources.json`, `results/manifest.json`, `results/all.txt`, `results/proxies.json`, `results/countries/`, `results/protocols/`.
