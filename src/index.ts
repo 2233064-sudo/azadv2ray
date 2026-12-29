@@ -109,13 +109,26 @@ async function loadSources(){
     const meta=document.createElement("small");meta.textContent=source.repository+" | وضعیت مجوز: "+source.license_status+" | فعال: "+(source.enabled?"بله":"خیر")+" | آخرین بررسی: "+(source.last_checked_at||"ندارد")+" | آخرین موفق: "+(source.last_success_at||"ندارد");card.append(meta);
     const evidence=document.createElement("p");evidence.textContent="مدرک مجوز: "+(source.license_evidence||"ثبت نشده");card.append(evidence);
     const actions=document.createElement("div");actions.className="actions";
+    const inventory=document.createElement("div");inventory.className="source";inventory.hidden=true;
     if(window.azadv2rayRole==="owner"){
       const field=document.createElement("textarea");field.rows=2;field.placeholder="شرح یا نشانی مدرک اجازه کتبی را وارد کنید";card.append(field);
       actions.append(button("ثبت تأیید مجوز",async()=>{try{await api("/api/v1/admin/sources/"+encodeURIComponent(source.id)+"/license",{method:"POST",body:JSON.stringify({evidence:field.value})});status("مجوز ثبت شد؛ منبع همچنان غیرفعال است.");await loadSources();}catch(e){status(e.message);}}));
     }
     actions.append(button(source.enabled?"غیرفعال‌سازی":"فعال‌سازی",async()=>{try{await api("/api/v1/admin/sources/"+encodeURIComponent(source.id)+"/enable",{method:"POST",body:JSON.stringify({enabled:!source.enabled})});status("وضعیت منبع به‌روزرسانی شد.");await loadSources();}catch(e){status(e.message);}}));
-    actions.append(button("همگام‌سازی",async()=>{try{const result=await api("/api/v1/admin/sources/"+encodeURIComponent(source.id)+"/sync",{method:"POST",body:"{}"});status("همگام‌سازی تمام شد. کشف: "+result.discovered+" | ثبت جدید: "+result.inserted);}catch(e){status(e.message);}}));
-    card.append(actions);container.append(card);
+    actions.append(button("نمایش فایل‌های منبع",async()=>{
+      try{
+        const result=await api("/api/v1/admin/sources/"+encodeURIComponent(source.id)+"/files?limit=50&offset=0",{method:"GET",headers:{}});
+        inventory.hidden=false;inventory.replaceChildren();
+        const summary=document.createElement("p");summary.textContent="تعداد فایل‌های ثبت‌شده: "+result.total+" | نمایش: "+result.files.length+" از "+result.total;inventory.append(summary);
+        result.files.forEach(file=>{
+          const line=document.createElement("small");line.textContent=file.path+" | "+file.status+" | "+file.size_bytes+" bytes | آخرین دریافت: "+(file.last_fetched_at||"هنوز دریافت نشده");
+          const wrapper=document.createElement("p");wrapper.append(line);inventory.append(wrapper);
+        });
+        if(!result.files.length){const empty=document.createElement("p");empty.textContent="هنوز فایل منبعی ثبت نشده است.";inventory.append(empty);}
+      }catch(e){status(e.message);}
+    },"secondary"));
+    actions.append(button("همگام‌سازی",async()=>{try{const result=await api("/api/v1/admin/sources/"+encodeURIComponent(source.id)+"/sync",{method:"POST",body:"{}"});status("همگام‌سازی تمام شد. کشف: "+result.discovered+" | ثبت جدید: "+result.inserted);await loadSyncHistory();await loadOverview();}catch(e){status(e.message);}}));
+    card.append(actions,inventory);container.append(card);
   }
   if(!data.sources.length)container.textContent="هنوز منبعی ثبت نشده است.";
 }
