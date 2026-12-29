@@ -12,7 +12,7 @@
 - منبع bundle: commit `d5a6e5d5dfe24cd940f5369b7ed68e1827e5df5b`، tag: `source-d5a6e5d`
 - Bindingها: `APP_ENV=staging`، `PUBLIC_APP_NAME=AZADV2RAY STAGING`، و فقط D1 آزمایشی `azadv2ray-staging-db`.
 - Observability فعال است. هیچ Secret روی Worker staging تعریف نشده؛ bootstrap مدیر هنوز قابل انجام نیست.
-- GitHub Actions run `52534223081` quality، dependency audit، smoke نسخه 16 و انتشار artifact را موفق گذراند. Worker نسخه 17 از artifact همان commit پس از موفقیت CI منتشر شد؛ smoke پس از deploy نسخه 17 هنوز باید اجرا شود.
+- GitHub Actions run `52534383094` quality، dependency audit، smoke پس از deploy نسخه 17 و انتشار artifact را موفق گذراند.
 - Worker تولیدی منتشر نشده است. هیچ تغییری روی `main` انجام نشده است.
 - مخزن GitHub همچنان public است؛ خصوصی‌سازی تا پایان ممیزی و پیش از انتشار نهایی به تعویق افتاده است.
 
@@ -47,14 +47,14 @@
 
 ## آخرین آزمون‌های موفق
 
-GitHub Actions run `52534223081` (quality, dependency audit, smoke and bundle publication all passed before Worker v17 deploy):
+GitHub Actions run `52534383094` (quality, dependency audit, post-deploy v17 smoke and bundle publication all passed):
 
 - 19 فایل تست
 - 68 آزمون موفق
 - npm audit: صفر آسیب‌پذیری؛ TypeScript موفق
 - `npm ci` موفق
 - Wrangler build موفق، bundle حدود 88 KiB و gzip حدود 20 KiB
-- smoke آزمایشی پس از deploy نسخه 16 موفق شد؛ smoke نسخه 17 در انتظار است.
+- smoke آزمایشی پس از deploy نسخه 17 موفق شد.
 
 آزمون‌های جدید شامل Same-Origin، محدودیت بدنه JSON، همگام‌سازی موفق/ناقص/همزمان، انقضای کانفیگ‌های فایل تغییرکرده/حذف‌شده، محدودیت مجوز منبع، فیلتر Subscription شامل سطح public، قرنطینه/رد کانفیگ، audit کشورها و پروتکل‌های SOCKS هستند.
 
@@ -95,4 +95,4 @@ GitHub Actions run `52534223081` (quality, dependency audit, smoke and bundle pu
 
 هیچ منبعی بدون مجوز روشن فعال نمی‌شود؛ هیچ کانفیگی بدون تست اتصال مجاز healthy نمی‌شود؛ هیچ Cron یا sync خودکاری تا تکمیل و آزمون منطق فعال نمی‌شود؛ و هیچ نسخه‌ای به production نمی‌رود تا تمام موانع بالا بسته شوند.
 
-**وضعیت فعلی: staging نسخه 17 منتشر شده؛ CI با 68 آزمون موفق و npm audit با صفر آسیب‌پذیری است؛ smoke پس از deploy نسخه 17، bootstrap واقعی، مجوز منابع و health check واقعی هنوز تکمیل نشده‌اند. پروژه هنوز آماده بهره‌برداری عمومی یا انتشار Production نیست.**
+**وضعیت فعلی: staging نسخه 17 منتشر شده؛ CI با 68 آزمون موفق و npm audit با صفر آسیب‌پذیری است؛ bootstrap واقعی، مجوز منابع و health check واقعی هنوز تکمیل نشده‌اند. پروژه هنوز آماده بهره‌برداری عمومی یا انتشار Production نیست.**
