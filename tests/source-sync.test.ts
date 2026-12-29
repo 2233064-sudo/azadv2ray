@@ -106,7 +106,7 @@ describe("approved source synchronization", () => {
     expect(result).toMatchObject({ discovered: 1, inserted: 1, filesInventoried: 1, filesFetched: 1, filesFailed: 0, status: "completed" });
     expect(batches.flat().some(sql => sql.includes("'review'"))).toBe(true);
     expect(batches.flat().some(sql => sql.includes("'healthy'"))).toBe(false);
-    expect(sqlLog.some(item => item.sql.includes("status = 'completed'"))).toBe(true);
+    expect(sqlLog.some(item => item.sql.includes("UPDATE source_sync_history SET finished_at") && item.values.includes("completed"))).toBe(true);
   });
 
   it("records a partial result when a file could not be downloaded", async () => {
