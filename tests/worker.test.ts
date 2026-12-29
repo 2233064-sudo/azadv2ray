@@ -63,6 +63,24 @@ describe("Worker HTTP boundary", () => {
     expect(response.status).toBe(401);
   });
 
+  it("rejects login requests with a non-JSON content type", async () => {
+    const response = await call("/api/v1/auth/login", {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: "{}"
+    });
+    expect(response.status).toBe(415);
+  });
+
+  it("rejects oversized login bodies while streaming", async () => {
+    const response = await call("/api/v1/auth/login", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "test@example.invalid", password: "x".repeat(5000) })
+    });
+    expect(response.status).toBe(413);
+  });
+
   it("returns 404 for unknown routes", async () => {
     const response = await call("/not-a-route");
     expect(response.status).toBe(404);
