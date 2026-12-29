@@ -1,0 +1,83 @@
+import type { Env } from "../../types";
+import { sha256 } from "../config-engine/parse";
+import { verifyPassword } from "../../security/password";
+import { createSession, getSessionUser, revokeSession, type SessionUser } from "./session";
+
+interface UserRow {
+  id: string;
+  password_hash: string | null;
+  role: SessionUser["role"];
+  status: SessionUser["status"];
+}
+const DUMMY_HASH = "pbkdf2-sha256$310000$AQEBAQEBAQEBAQEBAQEBAQ$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+
+export async function login(
+  env: Env,
+  emailInput: string,
+  password: string,
+  clientAddress: string
+): Promise<{ token: string; expiresAt: string }> {
+  const email = emailInput.trim().toLowerCase();
+  if (email.length > 254 || password.length > 256 || !email) throw new Error("Invalid credentials");
+  const rateKey = await sha256(clientAddress.slice(0, 128) + "|" + email);
+  const rate = await env.DB.prepare(
+    "SELECT blocked_until FROM auth_rate_limits WHERE key_hash = ? LIMIT 1"
+  ).bind(rateKey).first<{ blocked_until: string | null }>();
+  if (rate?.blocked_until && Date.parse(rate.blocked_until) > Date.now()) {
+    throw new Error("Too many attempts. Try again later.");
+  }
+
+  const user = await env.DB.prepare(
+    "SELECT id, password_hash, role, status FROM users WHERE email = ? LIMIT 1"
+  ).bind(email).first<UserRow>();
+  const hash = user?.password_hash ?? DUMMY_HASH;
+  const passwordValid = await verifyPassword(password, hash);
+  if (!user || !passwordValid || user.status !== "active" || !user.password_hash) {
+    await env.DB.prepare(`
+      INSERT INTO auth_rate_limits (key_hash, window_started_at, attempts, blocked_until)
+      VALUES (?, ?, 1, NULL)
+      ON CONFLICT(key_hash) DO UPDATE SET
+        attempts = CASE
+          WHEN julianday(auth_rate_limits.window_started_at) < julianday('now', '-15 minutes') THEN 1
+          ELSE auth_rate_limits.attempts + 1
+        END,
+        window_started_at = CASE
+          WHEN julianday(auth_rate_limits.window_started_at) < julianday('now', '-15 minutes') THEN excluded.window_started_at
+          ELSE auth_rate_limits.window_started_at
+        END,
+        blocked_until = CASE
+          WHEN (CASE
+            WHEN julianday(auth_rate_limits.window_started_at) < julianday('now', '-15 minutes') THEN 1
+            ELSE auth_rate_limits.attempts + 1
+          END) >= 5 THEN datetime('now', '+15 minutes')
+          ELSE auth_rate_limits.blocked_until
+        END
+    `).bind(rateKey, new Date().toISOString()).run();
+    throw new Error("Invalid credentials");
+  }
+
+  await env.DB.prepare("DELETE FROM auth_rate_limits WHERE key_hash = ?").bind(rateKey).run();
+  return createSession(env, user.id);
+}
+
+export async function currentUser(env: Env, token: string): Promise<SessionUser | null> {
+  return getSessionUser(env, token);
+}
+
+export async function logout(env: Env, token: string): Promise<void> {
+  return revokeSession(env, token);
+}
+
+export function sessionCookie(token: string, maxAge = 43200): string {
+  return `azadv2ray_session=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${maxAge}`;
+}
+
+export function clearSessionCookie(): string {
+  return "azadv2ray_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0";
+}
+
+export function readSessionCookie(request: Request): string {
+  const cookie = request.headers.get("cookie") ?? "";
+  const pair = cookie.split(";").map(value => value.trim()).find(value => value.startsWith("azadv2ray_session="));
+  return pair?.slice("azadv2ray_session=".length) ?? "";
+}
