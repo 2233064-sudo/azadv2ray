@@ -1,5 +1,7 @@
 import type { Env } from "./types";
 import { bootstrapOwner } from "./modules/users/bootstrap";
+import { listManagedSources, approveSourceLicense, setSourceEnabled } from "./modules/config-sources/admin";
+import { syncApprovedSource } from "./modules/config-sources/sync";
 import { login, currentUser, logout, sessionCookie, clearSessionCookie, readSessionCookie } from "./modules/users/auth";
 import { SOURCE_REGISTRY, publishableSources } from "./modules/config-sources/registry";
 
@@ -88,6 +90,58 @@ export default {
           : message === "Bootstrap is already closed" ? 409 : 400;
         return json({ error: message }, status);
       }
+    }
+    if (url.pathname.startsWith("/api/v1/admin/")) {
+      const actor = await currentUser(env, readSessionCookie(request));
+      if (!actor || (actor.role !== "owner" && actor.role !== "admin")) {
+        return json({ error: "unauthorized" }, 401);
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/admin/sources") {
+        return json({ sources: await listManagedSources(env) });
+      }
+      const licenseMatch = /^\\/api\\/v1\\/admin\\/sources\\/([a-z0-9-]+)\\/license$/.exec(url.pathname);
+      if (request.method === "POST" && licenseMatch) {
+        if (actor.role !== "owner") return json({ error: "owner_required" }, 403);
+        let body: Record<string, unknown>;
+        try {
+          const raw = await request.text();
+          if (raw.length > 4096) return json({ error: "request_too_large" }, 413);
+          body = JSON.parse(raw) as Record<string, unknown>;
+        } catch { return json({ error: "invalid_json" }, 400); }
+        if (typeof body.evidence !== "string") return json({ error: "license_evidence_required" }, 400);
+        try {
+          await approveSourceLicense(env, licenseMatch[1] ?? "", body.evidence, actor.id);
+          return json({ ok: true, enabled: false });
+        } catch (error) {
+          return json({ error: error instanceof Error ? error.message : "source_update_failed" }, 400);
+        }
+      }
+      const enableMatch = /^\\/api\\/v1\\/admin\\/sources\\/([a-z0-9-]+)\\/enable$/.exec(url.pathname);
+      if (request.method === "POST" && enableMatch) {
+        let body: Record<string, unknown>;
+        try {
+          const raw = await request.text();
+          if (raw.length > 2048) return json({ error: "request_too_large" }, 413);
+          body = JSON.parse(raw) as Record<string, unknown>;
+        } catch { return json({ error: "invalid_json" }, 400); }
+        if (typeof body.enabled !== "boolean") return json({ error: "enabled_boolean_required" }, 400);
+        try {
+          await setSourceEnabled(env, enableMatch[1] ?? "", body.enabled, actor.id);
+          return json({ ok: true, enabled: body.enabled });
+        } catch (error) {
+          return json({ error: error instanceof Error ? error.message : "source_update_failed" }, 409);
+        }
+      }
+      const syncMatch = /^\\/api\\/v1\\/admin\\/sources\\/([a-z0-9-]+)\\/sync$/.exec(url.pathname);
+      if (request.method === "POST" && syncMatch) {
+        try {
+          const result = await syncApprovedSource(env, syncMatch[1] ?? "");
+          return json(result, 200);
+        } catch (error) {
+          return json({ error: error instanceof Error ? error.message : "source_sync_failed" }, 409);
+        }
+      }
+      return json({ error: "admin_route_not_found" }, 404);
     }
     if (request.method === "GET" && url.pathname.startsWith("/api/v1/")) {
       return json({ error: "not_implemented", message: "این API هنوز پیاده‌سازی نشده است." }, 501);
