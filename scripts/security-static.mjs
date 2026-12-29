@@ -9,6 +9,16 @@ assert.equal(config.d1_databases?.[0]?.database_id, "00000000-0000-0000-0000-000
 assert.equal(config.triggers?.crons?.length ?? 0, 0, "no cron may be configured in the recovery-only worker");
 console.log("PASS: isolated recovery config and non-deployable D1 placeholder");
 
+const csp = bundle.match(/"content-security-policy":\s*"([^"]+)"/i)?.[1];
+assert.ok(csp, "Missing Content-Security-Policy header");
+assert.match(csp, /default-src 'none'/, "CSP must keep a deny-by-default baseline");
+assert.match(csp, /frame-ancestors 'none'/, "CSP must prevent framing");
+if (/\bunsafe-inline\b/.test(csp)) {
+  console.warn("BLOCKER: CSP still allows unsafe-inline; production readiness is not established");
+} else {
+  console.log("PASS: CSP contains no unsafe-inline directive");
+}
+
 const checks = [
   ["secure session cookie", /HttpOnly; Secure; SameSite=Strict; Path=\//],
   ["same-origin POST protection", /same_origin_required/],
