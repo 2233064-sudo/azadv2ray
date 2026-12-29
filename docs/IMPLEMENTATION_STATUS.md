@@ -126,13 +126,14 @@ Run 52534555812 روی commit 4f4ef1645e09abadbc199bf8706ae6b3739af43e با مو
 - اسکریپت‌های deploy مستقیم staging و production حذف شده‌اند؛ build فقط dry-run است.
 - GitHub Actions به SHA ثابت pin شده‌اند و CI شاخه‌های audit/** را نیز بررسی می‌کند.
 
-آخرین اجرای CI روی commit 9c3d55e90c2852a4f7cd1986a466bce55cfbf17d با نتیجه success پایان یافت:
+آخرین اجرای CI روی commit 26add4fa5b637fa3e81fd95398db022cac0a24da با نتیجه success پایان یافت:
 - 21 فایل تست و 73 آزمون: موفق.
+- D1 محلی با تمام migrationها ساخته شد؛ Worker محلی بالا آمد و health، CSP nonce، sources، auth guards و bootstrap guard با HTTP واقعی محلی موفق شدند.
 - TypeScript: موفق.
 - npm audit: صفر آسیب‌پذیری high/critical.
 - release safety gate: موفق.
 - login rate-limit tests برای IP-wide و IP+email: موفق.
-- Wrangler dry-run build: موفق.
+- Wrangler dry-run build برای azadv2ray-staging-recovery با D1 placeholder: موفق.
 - انتشار artifact و smoke staging در این شاخه عمداً skipped شدند؛ هیچ deploy انجام نشد.
 
 **نکته حیاتی:** اصلاحات CSP و bootstrap فقط در شاخه ممیزی هستند و هنوز روی Worker زنده نسخه 17 اعمال نشده‌اند. تا زمان استقرار کنترل‌شده این نسخه و تست مرورگر واقعی، Secret bootstrap را تنظیم نکنید و حساب مالک نسازید.
