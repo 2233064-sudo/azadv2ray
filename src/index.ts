@@ -61,7 +61,7 @@ a{color:#9bc5ff}button:focus,input:focus,textarea:focus{outline:3px solid #facc1
   <div class="card">
     <div class="actions"><button id="refresh" class="secondary">به‌روزرسانی منابع</button><button id="logout" class="danger">خروج امن</button></div>
     <h2>نمای کلی سامانه</h2><div id="overview" class="grid"></div><h2>مدیریت منابع</h2><p class="muted">منابع فقط پس از ثبت مدرک مجوز و تأیید مدیر اصلی قابل فعال‌سازی‌اند.</p>
-    <div id="sources"></div><h2>کشورها</h2><div id="countries"></div><h2>کانفیگ‌های نیازمند بررسی</h2><div id="configs"></div>
+    <div id="sources"></div><h2>تاریخچه همگام‌سازی</h2><div id="syncHistory"></div><h2>کشورها</h2><div id="countries"></div><h2>کانفیگ‌های نیازمند بررسی</h2><div id="configs"></div>
     <h2>مدیریت کاربران</h2>
     <form id="createUserForm" class="source">
       <label for="newUserEmail">ایمیل کاربر</label><input id="newUserEmail" type="email" required>
@@ -106,7 +106,7 @@ async function loadSources(){
   for(const source of data.sources){
     const card=document.createElement("article");card.className="source";
     const title=document.createElement("h3");title.textContent=source.name+" ("+source.id+")";card.append(title);
-    const meta=document.createElement("small");meta.textContent=source.repository+" | وضعیت مجوز: "+source.license_status+" | فعال: "+(source.enabled?"بله":"خیر");card.append(meta);
+    const meta=document.createElement("small");meta.textContent=source.repository+" | وضعیت مجوز: "+source.license_status+" | فعال: "+(source.enabled?"بله":"خیر")+" | آخرین بررسی: "+(source.last_checked_at||"ندارد")+" | آخرین موفق: "+(source.last_success_at||"ندارد");card.append(meta);
     const evidence=document.createElement("p");evidence.textContent="مدرک مجوز: "+(source.license_evidence||"ثبت نشده");card.append(evidence);
     const actions=document.createElement("div");actions.className="actions";
     if(window.azadv2rayRole==="owner"){
@@ -118,6 +118,18 @@ async function loadSources(){
     card.append(actions);container.append(card);
   }
   if(!data.sources.length)container.textContent="هنوز منبعی ثبت نشده است.";
+}
+async function loadSyncHistory(){
+  const data=await api("/api/v1/admin/sync-history",{method:"GET",headers:{}});
+  const container=document.getElementById("syncHistory");container.replaceChildren();
+  if(!data.history.length){container.textContent="هنوز همگام‌سازی ثبت نشده است.";return;}
+  data.history.forEach(item=>{
+    const card=document.createElement("article");card.className="source";
+    const title=document.createElement("h3");title.textContent=item.source_id+" | "+item.status;
+    const meta=document.createElement("small");meta.textContent="شروع: "+item.started_at+" | پایان: "+(item.finished_at||"در حال اجرا")+" | فایل‌ها: "+item.fetched_count+" | کانفیگ‌های کشف‌شده: "+item.discovered_count+" | خطاها: "+item.error_count;
+    const summary=document.createElement("p");summary.textContent=item.summary||"بدون توضیح";
+    card.append(title,meta,summary);container.append(card);
+  });
 }
 async function loadOverview(){
   const data=await api("/api/v1/admin/overview",{method:"GET",headers:{}});
@@ -198,7 +210,7 @@ async function showSession(){
     document.getElementById("auth").classList.add("hidden");
     document.getElementById("dashboard").classList.remove("hidden");
     status("ورود موفق. نقش: "+data.user.role);
-    await Promise.all([loadSources(),loadOverview(),loadCountries(),loadConfigs(),loadUsers(),loadSubscriptions()]);
+    await Promise.all([loadSources(),loadSyncHistory(),loadOverview(),loadCountries(),loadConfigs(),loadUsers(),loadSubscriptions()]);
   }catch{
     document.getElementById("auth").classList.remove("hidden");
     document.getElementById("dashboard").classList.add("hidden");
@@ -241,7 +253,7 @@ document.getElementById("changePasswordForm").addEventListener("submit",async ev
     document.getElementById("currentPassword").value="";document.getElementById("newPassword").value="";status("رمز عبور تغییر کرد و نشست فعلی تمدید شد.");
   }catch(e){status(e.message);}
 });
-document.getElementById("refresh").addEventListener("click",()=>Promise.all([loadSources(),loadOverview(),loadCountries(),loadConfigs(),loadUsers(),loadSubscriptions()]).then(()=>status("پنل به‌روزرسانی شد.")).catch(e=>status(e.message)));
+document.getElementById("refresh").addEventListener("click",()=>Promise.all([loadSources(),loadSyncHistory(),loadOverview(),loadCountries(),loadConfigs(),loadUsers(),loadSubscriptions()]).then(()=>status("پنل به‌روزرسانی شد.")).catch(e=>status(e.message)));
 document.getElementById("logout").addEventListener("click",async()=>{try{await api("/api/v1/auth/logout",{method:"POST",body:"{}"});}catch{}window.azadv2rayRole="";await showSession();});
 showSession();
 </script></body></html>`;
