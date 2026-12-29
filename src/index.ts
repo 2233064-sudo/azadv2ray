@@ -541,7 +541,11 @@ export default {
           const result = await syncApprovedSource(env, syncMatch[1] ?? "");
           return json(result, 200);
         } catch (error) {
-          return json({ error: error instanceof Error ? error.message : "source_sync_failed" }, 409);
+          const message = error instanceof Error ? error.message : "";
+          if (message.includes("UNIQUE constraint failed: source_sync_history.source_id")) {
+            return json({ error: "sync_already_running" }, 409);
+          }
+          return json({ error: "source_sync_failed" }, 409);
         }
       }
       return json({ error: "admin_route_not_found" }, 404);
