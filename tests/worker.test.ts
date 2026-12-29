@@ -23,6 +23,19 @@ async function call(path: string, options: RequestInit = {}, env = fakeEnv()): P
 }
 
 describe("Worker HTTP boundary", () => {
+  it("keeps the default Wrangler target isolated from production", async () => {
+    const { readFileSync } = await import("node:fs");
+    const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+    const wrangler = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
+    const defaultConfig = wrangler.split("[env.staging]")[0] ?? "";
+    expect(packageJson.scripts["deploy:production"]).toBeUndefined();
+    expect(packageJson.scripts["deploy:staging"]).toBeUndefined();
+    expect(defaultConfig).toContain('name = "azadv2ray-dev"');
+    expect(defaultConfig).toContain("workers_dev = false");
+    expect(defaultConfig).toContain('database_id = "00000000-0000-0000-0000-000000000000"');
+    expect(defaultConfig).not.toContain("2db5d4a1-8171-40eb-8299-28f48fa84709");
+  });
+
   it("uses per-response CSP nonces for inline script and style", async () => {
     const response = await call("/");
     const html = await response.text();
