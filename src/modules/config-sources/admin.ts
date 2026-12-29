@@ -54,12 +54,19 @@ export async function setSourceEnabled(env: Env, sourceId: string, enabled: bool
   if (enabled && !canEnableSource(source.license_status, source.license_evidence)) {
     throw new Error("Source cannot be enabled without approved license evidence");
   }
-  await env.DB.batch([
+  const statements = [
     env.DB.prepare("UPDATE sources SET enabled = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
-      .bind(enabled ? 1 : 0, sourceId),
-    env.DB.prepare("INSERT INTO audit_logs (id, actor_user_id, action, target_type, target_id, metadata_json) VALUES (?, ?, ?, 'source', ?, ?)")
-      .bind(crypto.randomUUID(), actorId, enabled ? "source.enabled" : "source.disabled", sourceId, JSON.stringify({ enabled }))
-  ]);
+      .bind(enabled ? 1 : 0, sourceId)
+  ];
+  if (enabled) {
+    // Re-enabling a source never republishes stale healthy flags without a fresh review.
+    statements.push(env.DB.prepare(
+      "UPDATE configs SET status = 'review', updated_at = CURRENT_TIMESTAMP WHERE source_id = ? AND status = 'healthy'"
+    ).bind(sourceId));
+  }
+  statements.push(env.DB.prepare("INSERT INTO audit_logs (id, actor_user_id, action, target_type, target_id, metadata_json) VALUES (?, ?, ?, 'source', ?, ?)")
+    .bind(crypto.randomUUID(), actorId, enabled ? "source.enabled" : "source.disabled", sourceId, JSON.stringify({ enabled })));
+  await env.DB.batch(statements);
 }
 
 export function publicSourceSummary(sources: SourceRow[]): {
