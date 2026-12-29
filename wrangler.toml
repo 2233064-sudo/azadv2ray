@@ -13,8 +13,6 @@ database_name = "azadv2ray-db"
 database_id = "2db5d4a1-8171-40eb-8299-28f48fa84709"
 migrations_dir = "migrations"
 
-[triggers]
-crons = ["*/15 * * * *"]
 
 [env.staging]
 name = "azadv2ray-staging"
