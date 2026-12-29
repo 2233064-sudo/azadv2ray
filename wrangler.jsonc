@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "azadv2ray-staging-recovery",
+  "main": "./recovery/worker.bundle.js",
+  "compatibility_date": "2026-12-29",
+  "workers_dev": false,
+  "vars": {
+    "APP_ENV": "staging-recovery",
+    "PUBLIC_APP_NAME": "AZADV2RAY STAGING RECOVERY"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "azadv2ray-staging-db",
+      "database_id": "ce755d26-add1-4a45-95a6-3f97786b7b7d",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}
