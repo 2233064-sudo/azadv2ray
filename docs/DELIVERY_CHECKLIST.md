@@ -17,11 +17,11 @@
 ## بازمانده پیش از بهره‌برداری عمومی
 - [ ] استقرار کنترل‌شده نسخه ممیزی‌شده روی staging؛ فقط پس از تأیید مالک و backup.
 - [ ] تست مرورگر واقعی و بررسی CSP nonce، console، فرم‌ها و رابط موبایل.
-- [ ] تست CSRF end-to-end با نشست معتبر و سناریوهای same-origin/cross-origin.
+- [x] تست یکپارچه CSRF با نشست معتبر روی D1/Worker محلی: cross-origin=403 و same-origin=201؛ آزمون مرورگر واقعی همچنان باقی است.
 - [ ] penetration test مستقل شامل XSS، SSRF، کنترل دسترسی، brute-force و abuse.
 - [ ] log redaction، retention و مانیتورینگ عملیاتی.
 - [ ] تنظیم Secret bootstrap فقط پس از انتشار نسخه امن و تست زنده.
-- [ ] ایجاد حساب owner و تست کامل login/logout/change-password.
+- [x] ایجاد حساب owner آزمایشی روی D1 محلی و تست login/logout/change-password؛ حساب/Secret زنده staging هنوز ایجاد نشده است.
 - [ ] مجوز کتبی قابل اتکا برای هر منبع پیش از فعال‌سازی.
 - [ ] sync محدود و کنترل‌شده فقط برای منبع دارای مجوز.
 - [ ] health check واقعی فقط برای endpointهایی که تست اتصال آن‌ها مجاز است.
