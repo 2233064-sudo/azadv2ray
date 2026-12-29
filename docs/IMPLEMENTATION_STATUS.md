@@ -12,7 +12,7 @@
 - منبع bundle: commit `47b2106630d052d299796f471afcd5970e402747`، tag: `source-47b2106`
 - Bindingها: `APP_ENV=staging`، `PUBLIC_APP_NAME=AZADV2RAY STAGING`، و فقط D1 آزمایشی `azadv2ray-staging-db`.
 - Observability فعال است. هیچ Secret روی Worker staging تعریف نشده؛ bootstrap مدیر هنوز قابل انجام نیست.
-- GitHub Actions run `52529566892` quality و smoke و انتشار artifact را موفق گذراند. پس از deploy نسخه 11، HTTP smoke test در run `52529688436` موفق شد. آزمون پس از deploy نسخه 12 هنوز باید اجرا شود.
+- GitHub Actions run `52529566892` quality و smoke و انتشار artifact را موفق گذراند. پس از deploy نسخه 12، HTTP smoke test در run `52530732500` نیز موفق شد؛ این اجرا کنترل متن‌های جدید پنل، 401 مسیر مدیریت کانفیگ، 415 نوع محتوای نامعتبر و 413 بدنه JSON بیش از حد را بررسی کرد.
 - Worker تولیدی منتشر نشده است. هیچ تغییری روی `main` انجام نشده است.
 - مخزن GitHub همچنان public است؛ خصوصی‌سازی تا پایان ممیزی و پیش از انتشار نهایی به تعویق افتاده است.
 
@@ -46,14 +46,14 @@
 
 ## آخرین آزمون‌های موفق
 
-GitHub Actions run `52530216729` (quality and smoke passed before Worker v12 deploy):
+GitHub Actions run `52530732500` (quality, post-deploy smoke and bundle publication all passed):
 
 - 19 فایل تست
 - 65 آزمون موفق
 - TypeScript موفق
 - `npm ci` موفق
 - Wrangler build موفق، bundle حدود 88 KiB و gzip حدود 20 KiB
-- smoke آزمایشی موفق، اما این smoke پیش از deploy نسخه 12 اجرا شد.
+- smoke آزمایشی پس از deploy نسخه 12 موفق شد.
 
 آزمون‌های جدید شامل Same-Origin، محدودیت بدنه JSON، همگام‌سازی موفق/ناقص/همزمان، انقضای کانفیگ‌های فایل تغییرکرده/حذف‌شده، محدودیت مجوز منبع، فیلتر Subscription، قرنطینه/رد کانفیگ و پروتکل‌های SOCKS هستند.
 
