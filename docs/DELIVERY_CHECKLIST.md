@@ -18,6 +18,8 @@
 - [x] تولید و commit کردن package-lock.json و تبدیل نصب CI به npm ci؛ Wrangler روی 4.177.0 و Node روی 22.19.0 تثبیت شدند.
 - [x] تست‌های واحد parser و extraction مرجع در CI: 7/7 موفق؛ این تست‌ها روی مرجع بازسازی‌شده هستند، نه سورس اصلی بازیابی‌نشده.
 - [ ] penetration test مستقل و آزمون امنیتی جامع؛ smoke test محلی احراز هویت، bootstrap fail-closed و CSRF با موفقیت انجام شد.
+- [ ] سخت‌سازی CSP با nonce/hash برای حذف unsafe-inline و تست مرورگر واقعی.
+- [ ] افزودن rate limit و token کوتاه‌عمر/یک‌بارمصرف برای bootstrap مالک پیش از فعال‌سازی آن.
 - [ ] تنظیم Secret bootstrap مالک از مسیر امن.
 - [ ] ایجاد حساب مالک توسط صاحب سامانه.
 - [ ] دریافت مجوز کتبی یا سند مجوز قابل اتکا برای هر منبع upstream.
