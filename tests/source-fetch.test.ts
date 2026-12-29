@@ -41,6 +41,23 @@ describe("source fetch failure accounting", () => {
     expect(result.failures).toEqual([{ path: "proxy/US.txt", reason: "HTTP 503" }]);
   });
 
+  it("streams the response and rejects an oversized body even without a content-length header", async () => {
+    listFiles.mockResolvedValue([{
+      path: "proxy/US.txt",
+      type: "blob",
+      size: 100,
+      sha: "small-metadata-sha",
+      download_url: "https://raw.githubusercontent.com/aradava/proxy-atlas/main/proxy/US.txt"
+    }]);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(new Uint8Array(1_000_001))));
+
+    const result = await discoverSourceData(approvedSource);
+
+    expect(result.files).toHaveLength(0);
+    expect(result.failures).toHaveLength(1);
+    expect(result.failures[0]?.reason).toContain("۱ مگابایت");
+  });
+
   it("does not request files that exceed the configured size limit", async () => {
     listFiles.mockResolvedValue([{
       path: "proxy/US.txt",
