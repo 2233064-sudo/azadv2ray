@@ -492,6 +492,7 @@ async function login(env, emailInput, password, clientAddress) {
 }
 __name(login, "login");
 async function changeOwnPassword(env, userId, currentPassword, newPassword) {
+  if (!currentPassword || currentPassword.length > 256) throw new Error("Current password is incorrect");
   const user = await env.DB.prepare("SELECT password_hash FROM users WHERE id = ? LIMIT 1").bind(userId).first();
   if (!user?.password_hash || !await verifyPassword(currentPassword, user.password_hash)) {
     throw new Error("Current password is incorrect");
