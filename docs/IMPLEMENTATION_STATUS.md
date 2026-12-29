@@ -8,11 +8,11 @@
 
 - Worker آزمایشی: `azadv2ray-staging`
 - نشانی: https://azadv2ray-staging.tir140412.workers.dev
-- آخرین نسخه Worker: شماره 12، منتشرشده در 2026-12-29 ساعت 13:26:14 UTC
-- منبع bundle: commit `47b2106630d052d299796f471afcd5970e402747`، tag: `source-47b2106`
+- آخرین نسخه Worker: شماره 13، منتشرشده در 2026-12-29 ساعت 13:33:21 UTC
+- منبع bundle: commit `0ab9cfd4e094226ac5137de681872c52eeb52fe3`، tag: `source-0ab9cfd`
 - Bindingها: `APP_ENV=staging`، `PUBLIC_APP_NAME=AZADV2RAY STAGING`، و فقط D1 آزمایشی `azadv2ray-staging-db`.
 - Observability فعال است. هیچ Secret روی Worker staging تعریف نشده؛ bootstrap مدیر هنوز قابل انجام نیست.
-- GitHub Actions run `52529566892` quality و smoke و انتشار artifact را موفق گذراند. پس از deploy نسخه 12، HTTP smoke test در run `52530732500` نیز موفق شد؛ این اجرا کنترل متن‌های جدید پنل، 401 مسیر مدیریت کانفیگ، 415 نوع محتوای نامعتبر و 413 بدنه JSON بیش از حد را بررسی کرد.
+- GitHub Actions run `52529566892` quality و smoke و انتشار artifact را موفق گذراند. پس از deploy نسخه 12، HTTP smoke test در run `52530732500` موفق شد. آزمون پس از deploy نسخه 13 هنوز باید اجرا شود.
 - Worker تولیدی منتشر نشده است. هیچ تغییری روی `main` انجام نشده است.
 - مخزن GitHub همچنان public است؛ خصوصی‌سازی تا پایان ممیزی و پیش از انتشار نهایی به تعویق افتاده است.
 
@@ -41,21 +41,22 @@
 - کشور از مسیرهای مشخص منبع استخراج می‌شود؛ کشورها پیش‌فرض غیرفعال‌اند.
 - کانفیگ‌های کشف‌شده فقط با وضعیت `review` ذخیره می‌شوند. هیچ parse موفقی به معنی اتصال سالم نیست.
 - مدیران می‌توانند کانفیگ‌های صف بررسی را به `quarantined` یا `invalid` منتقل کنند؛ هر تصمیم در audit log ثبت می‌شود و وضعیت `healthy` از این مسیر قابل انتخاب نیست.
+- تغییر وضعیت کشورها نیز با شناسه مدیر در audit log ثبت می‌شود.
 - Subscription با توکن تصادفی و ذخیره hash، قابل لغو و دارای انقضا؛ خروجی فقط کانفیگ‌های healthy از منابع فعال و دارای مجوز approved و کشورهای فعال را می‌پذیرد.
 - CI از `npm ci` و `package-lock.json` استفاده می‌کند، TypeScript، Vitest و Wrangler dry-run را اجرا و artifact را در شاخه ایزوله `build/staging-bundle` منتشر می‌کند. Dependabot هفتگی برای npm و GitHub Actions فعال است.
 
 ## آخرین آزمون‌های موفق
 
-GitHub Actions run `52530732500` (quality, post-deploy smoke and bundle publication all passed):
+GitHub Actions run `52531436004` (quality, dependency audit, smoke and bundle publication all passed before Worker v13 deploy):
 
 - 19 فایل تست
-- 65 آزمون موفق
-- TypeScript موفق
+- 66 آزمون موفق
+- npm audit: صفر آسیب‌پذیری؛ TypeScript موفق
 - `npm ci` موفق
 - Wrangler build موفق، bundle حدود 88 KiB و gzip حدود 20 KiB
-- smoke آزمایشی پس از deploy نسخه 12 موفق شد.
+- smoke آزمایشی پس از deploy نسخه 12 موفق شد؛ smoke پس از deploy نسخه 13 در انتظار است.
 
-آزمون‌های جدید شامل Same-Origin، محدودیت بدنه JSON، همگام‌سازی موفق/ناقص/همزمان، انقضای کانفیگ‌های فایل تغییرکرده/حذف‌شده، محدودیت مجوز منبع، فیلتر Subscription، قرنطینه/رد کانفیگ و پروتکل‌های SOCKS هستند.
+آزمون‌های جدید شامل Same-Origin، محدودیت بدنه JSON، همگام‌سازی موفق/ناقص/همزمان، انقضای کانفیگ‌های فایل تغییرکرده/حذف‌شده، محدودیت مجوز منبع، فیلتر Subscription، قرنطینه/رد کانفیگ، audit کشورها و پروتکل‌های SOCKS هستند.
 
 ## ممیزی منابع ثالث
 
@@ -78,7 +79,7 @@ GitHub Actions run `52530732500` (quality, post-deploy smoke and bundle publicat
 
 ## موارد باقی‌مانده پیش از بهره‌برداری واقعی
 
-1. اجرای smoke test پس از deploy نسخه 12 و تأیید مسیرهای HTTP.
+1. اجرای smoke test پس از deploy نسخه 13 و تأیید مسیرهای HTTP.
 2. ثبت Secret با نام `ADMIN_BOOTSTRAP_TOKEN` در Cloudflare Worker staging و ایجاد حساب owner. راهنمای فارسی در `SETUP_FA.md` است. Secret فعلاً وجود ندارد.
 3. ثبت و بررسی سند کتبی اجازه ZEUS، یا ادامه کار بدون فعال‌کردن آن. منابع Proxy Atlas و AzadNet نیز تا تعیین حقوق بازنشر خاموش می‌مانند.
 4. اجرای sync محدود روی یک منبع مجاز و کنترل inventory، provenance، country mapping، dedup و rollback.
@@ -94,4 +95,4 @@ GitHub Actions run `52530732500` (quality, post-deploy smoke and bundle publicat
 
 هیچ منبعی بدون مجوز روشن فعال نمی‌شود؛ هیچ کانفیگی بدون تست اتصال مجاز healthy نمی‌شود؛ هیچ Cron یا sync خودکاری تا تکمیل و آزمون منطق فعال نمی‌شود؛ و هیچ نسخه‌ای به production نمی‌رود تا تمام موانع بالا بسته شوند.
 
-**وضعیت فعلی: staging نسخه 12 منتشر شده و CI با 65 آزمون موفق است؛ پروژه هنوز آماده بهره‌برداری عمومی یا انتشار Production نیست.**
+**وضعیت فعلی: staging نسخه 13 منتشر شده؛ CI با 66 آزمون موفق و npm audit بدون آسیب‌پذیری High/Critical است؛ پروژه هنوز آماده بهره‌برداری عمومی یا انتشار Production نیست.**
