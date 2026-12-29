@@ -1,27 +1,40 @@
 import { spawn, spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
-const migration = spawnSync("npx", [
-  "wrangler", "d1", "migrations", "apply", "azadv2ray-dev-db", "--local", "--force"
-], { stdio: "inherit" });
-if (migration.status !== 0) throw new Error("Local D1 migrations failed");
+const tempDir = mkdtempSync(join(tmpdir(), "azadv2ray-ci-"));
+const persistDir = join(tempDir, "d1-state");
+const envFile = join(tempDir, ".dev.vars");
+const bootstrapSecret = "ci-only-bootstrap-secret-not-for-production";
+writeFileSync(envFile, "ADMIN_BOOTSTRAP_TOKEN=" + bootstrapSecret + "\n", { mode: 0o600 });
 
-const child = spawn("npx", [
-  "wrangler", "dev", "--local", "--ip", "127.0.0.1", "--port", "8787"
-], { stdio: "inherit" });
-const base = "http://127.0.0.1:8787";
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-async function request(path, init) {
-  return fetch(base + path, init);
-}
-async function expectStatus(path, init, status) {
-  const response = await request(path, init);
-  assert.equal(response.status, status, path + " expected HTTP " + status + " but received " + response.status);
-  return response;
-}
+let child;
 
 try {
+  const migration = spawnSync("npx", [
+    "wrangler", "d1", "migrations", "apply", "azadv2ray-dev-db",
+    "--local", "--force", "--persist-to", persistDir
+  ], { stdio: "inherit" });
+  if (migration.status !== 0) throw new Error("Local D1 migrations failed");
+
+  child = spawn("npx", [
+    "wrangler", "dev", "--local", "--persist-to", persistDir,
+    "--env-file", envFile, "--ip", "127.0.0.1", "--port", "8787"
+  ], { stdio: "inherit" });
+  const base = "http://127.0.0.1:8787";
+
+  async function request(path, init) {
+    return fetch(base + path, init);
+  }
+  async function expectStatus(path, init, status) {
+    const response = await request(path, init);
+    assert.equal(response.status, status, path + " expected HTTP " + status + " but received " + response.status);
+    return response;
+  }
+
   let ready = false;
   for (let attempt = 0; attempt < 50; attempt++) {
     if (child.exitCode !== null) throw new Error("wrangler dev exited before becoming ready");
@@ -53,11 +66,6 @@ try {
 
   await expectStatus("/api/v1/auth/me", undefined, 401);
   await expectStatus("/api/v1/admin/overview", undefined, 401);
-  await expectStatus("/api/v1/admin/bootstrap", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: "ci@example.invalid", password: "never-used-test-password" })
-  }, 401);
   await expectStatus("/api/v1/auth/login", {
     method: "POST",
     headers: { "content-type": "text/plain" },
@@ -74,11 +82,34 @@ try {
   }, 403);
   await expectStatus("/sub/invalid", undefined, 404);
 
-  console.log("PASS: local D1 migrations, Worker health, CSP nonce, public source list and unauthenticated route guards");
+  const bootstrapRequest = {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-bootstrap-token": "wrong-ci-token" },
+    body: JSON.stringify({ email: "ci-owner@example.invalid", password: "ci-only-password-never-used" })
+  };
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await expectStatus("/api/v1/admin/bootstrap", bootstrapRequest, 401);
+  }
+  await expectStatus("/api/v1/admin/bootstrap", bootstrapRequest, 429);
+
+  const loginRequest = {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "ci-login@example.invalid", password: "wrong-ci-password" })
+  };
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await expectStatus("/api/v1/auth/login", loginRequest, 401);
+  }
+  await expectStatus("/api/v1/auth/login", loginRequest, 429);
+
+  console.log("PASS: isolated local D1 migrations, Worker HTTP, nonce CSP, auth guards, bootstrap lockout and IP-wide login throttling");
 } finally {
-  child.kill("SIGTERM");
-  await Promise.race([
-    new Promise(resolve => child.once("exit", resolve)),
-    pause(5000)
-  ]);
+  if (child && child.exitCode === null) {
+    child.kill("SIGTERM");
+    await Promise.race([
+      new Promise(resolve => child.once("exit", resolve)),
+      pause(5000)
+    ]);
+  }
+  rmSync(tempDir, { recursive: true, force: true });
 }
