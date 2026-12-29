@@ -9,7 +9,7 @@
   - Production: `azadv2ray-db`
   - Staging: `azadv2ray-staging-db`
 - Migrationهای پایه، احراز هویت، شواهد مجوز و محدودیت تک‌مالک روی هر دو دیتابیس اعمال شده‌اند.
-- Worker جدید `azadv2ray-staging` در 2026-12-29 با bundle کامپایل‌شده از commit `e7e0d1f` و GitHub Actions run `52523606900` منتشر شد. پس از انتشار، smoke test مستقل بعدی برای تأیید همان deployment اجرا می‌شود.
+- Worker جدید `azadv2ray-staging` در 2026-12-29 با bundle کامپایل‌شده از commit `ac8abd8` و GitHub Actions run `52523871316` منتشر شد. این bundle شامل اصلاح API عمومی منابع برای خواندن وضعیت واقعی D1 است؛ smoke test پس از این upload در اجرای CI بعدی تأیید می‌شود.
 - Worker آزمایشی: https://azadv2ray-staging.tir140412.workers.dev
 - Bindingها پس از انتشار بررسی شده‌اند: `DB` به دیتابیس staging، `APP_ENV=staging` و نام عمومی AZADV2RAY STAGING.
 - Workers.dev فعال است؛ observability فعال است.
@@ -29,9 +29,9 @@
 - کشور فقط از مسیرهای صریح کشور در منبع استخراج می‌شود؛ کد نامعتبر به `ZZ` برمی‌گردد. کشورها پیش‌فرض غیرفعال هستند.
 - ذخیره کانفیگ‌ها با وضعیت `review`؛ هیچ parse موفقی به معنی اتصال سالم نیست.
 - صدور و لغو Subscription با توکن تصادفی و hash ذخیره‌شده؛ خروجی فقط کانفیگ‌های `healthy` و کشورهای فعال را ارائه می‌دهد.
-- CI: TypeScript، Vitest، Wrangler dry-run، artifact و شاخه ایزوله `build/staging-bundle`.
-- آخرین مجموعه آزمون موفق: 10 فایل تست و 26 آزمون؛ typecheck و Wrangler build موفق. GitHub Actions run `52523606900` هر سه job کیفیت، smoke و انتشار artifact را با موفقیت تمام کرد.
-- GitHub Actions یک HTTP smoke test برای صفحه، health/D1، صفر بودن publishable sources، محافظت API مدیر، auth/me بدون نشست، bootstrap با توکن نامعتبر، اشتراک نامعتبر و رد content-type نامعتبر login اجرا کرده است. اجرای run `52523606900` موفق شد؛ smoke پس از آخرین upload bundle نیز باید دوباره تأیید شود.
+- CI: TypeScript، Vitest، Wrangler dry-run، artifact و شاخه ایزوله `build/staging-bundle`؛ API عمومی منابع اکنون از وضعیت واقعی D1 می‌خواند و شواهد مجوز را افشا نمی‌کند.
+- آخرین مجموعه آزمون موفق: 11 فایل تست و 27 آزمون؛ typecheck و Wrangler build موفق. GitHub Actions run `52523871316` هر سه job کیفیت، smoke و انتشار artifact را با موفقیت تمام کرد.
+- GitHub Actions یک HTTP smoke test برای صفحه، health/D1، تعداد منابع قابل انتشار از D1، محافظت API مدیر، auth/me بدون نشست، bootstrap با توکن نامعتبر، اشتراک نامعتبر و رد content-type نامعتبر login اجرا کرده است. اجرای run `52523871316` پیش از upload bundle نهایی موفق شد؛ اجرای smoke پس از آخرین upload هنوز در انتظار است.
 
 ## وضعیت منابع
 - ZEUS: مجوز اختصاصی؛ استفاده مشتق/بازنشر نیازمند اجازه کتبی. هنوز مدرک در پنل ثبت نشده.
