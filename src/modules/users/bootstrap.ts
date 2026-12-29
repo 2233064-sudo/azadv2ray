@@ -65,7 +65,7 @@ export async function bootstrapOwner(
   await env.DB.prepare("DELETE FROM auth_rate_limits WHERE key_hash = ?").bind(rateKey).run();
 
   const email = input.email.trim().toLowerCase();
-  if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("Invalid email");
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Invalid email");
   const count = await env.DB.prepare("SELECT COUNT(*) AS count FROM users").first<{ count: number }>();
   if ((count?.count ?? 0) !== 0) throw new Error("Bootstrap is already closed");
   const passwordHash = await hashPassword(input.password);
