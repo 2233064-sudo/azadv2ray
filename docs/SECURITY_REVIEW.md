@@ -14,7 +14,7 @@
 - ورود مدیر علاوه بر محدودیت IP+ایمیل، bucket مستقل IP دارد؛ تغییر ایمیل دیگر محدودیت IP را دور نمی‌زند.
 - پاسخ IP مسدودشده HTTP 429 است.
 - آزمون واحد، ثبت تلاش ناموفق، قفل پس از پنج تلاش و اعتبارسنجی ایمیل را پوشش می‌دهد.
-- پیکربندی پیش‌فرض Wrangler اکنون فقط azadv2ray-dev با workers_dev=false و شناسه D1 placeholder را هدف می‌گیرد.
+- پیکربندی پیش‌فرض Wrangler فقط azadv2ray-dev و env.staging فقط azadv2ray-staging-recovery را هدف می‌گیرد؛ هر دو workers_dev=false و D1 placeholder دارند و به Worker/D1 زنده متصل نیستند.
 - اسکریپت‌های deploy مستقیم staging و production حذف شده‌اند. build فقط dry-run است.
 - release safety gate در CI نبود deploy script و عدم اتصال default config به D1 production را کنترل می‌کند.
 - GitHub Actions استفاده‌شده در workflow ممیزی به SHA ثابت pin شده‌اند.
