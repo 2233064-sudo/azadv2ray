@@ -10,7 +10,7 @@
 - [x] بازسازی snapshot migration برای تست محلی.
 - [x] اجرای syntax checks.
 - [x] اجرای smoke test محلی Worker و D1.
-- [x] اجرای 12 کنترل امنیتی ایستا.
+- [x] اجرای کنترل‌های امنیتی ایستا، شامل اسکن sinkهای HTML و بررسی CSP؛ وجود `unsafe-inline` به‌عنوان مانع گزارش می‌شود.
 - [x] اجرای npm audit با صفر آسیب‌پذیری high/critical گزارش‌شده.
 
 ## باز مانده پیش از بهره‌برداری
@@ -25,7 +25,7 @@
 - [ ] دریافت مجوز کتبی یا سند مجوز قابل اتکا برای هر منبع upstream.
 - [ ] فعال‌سازی منابع فقط پس از تأیید مجوز و تست داده.
 - [ ] تکمیل scheduled sync و مانیتورینگ خطاها.
-- [x] مستندسازی روش backup/export، Time Travel و restore با هشدار عدم اجرای restore روی دیتابیس زنده بدون تأیید؛
+- [x] مستندسازی روش backup/export، Time Travel و restore در `docs/BACKUP_RESTORE_RUNBOOK.md` با هشدار عدم اجرای restore روی دیتابیس زنده بدون تأیید.
 - [ ] اجرای backup واقعی و آزمون restore روی D1 آزمایشی مستقل.
 - [ ] تست زنده HTTPS روی Worker و بررسی پنل در مرورگر واقعی؛ تلاش HTTP فعلی از محیط ابزار به علت محدودیت DNS/شبکه تأیید نشده است.
 - [ ] ایجاد Worker Production و D1 Production مستقل.
