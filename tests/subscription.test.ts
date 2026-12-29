@@ -42,6 +42,7 @@ describe("subscription publication eligibility", () => {
     expect(queries[1]).toContain("src.enabled = 1");
     expect(queries[1]).toContain("src.license_status = 'approved'");
     expect(queries[1]).toContain("cfg.status = 'healthy'");
+    expect(queries[1]).toContain("cfg.tier = 'public'");
     expect(queries[1]).toContain("c.enabled = 1");
   });
 });
