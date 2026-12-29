@@ -9,7 +9,7 @@
   - Production: `azadv2ray-db`
   - Staging: `azadv2ray-staging-db`
 - Migrationهای پایه، احراز هویت، شواهد مجوز و محدودیت تک‌مالک روی هر دو دیتابیس اعمال شده‌اند.
-- Worker جدید `azadv2ray-staging` در 2026-12-29 با bundle کامپایل‌شده از commit `145fcbaf` و GitHub Actions run `52524975284` منتشر شد. این bundle شامل API موجودی فایل‌های منبع و پنل نمایش آن است. smoke مربوط به آن run به دلیل قدیمی بودن نسخه staging پیش از deploy شکست خورد؛ پس از آن bundle همان commit مستقر شد و smoke پس از deploy دوباره اجرا می‌شود.
+- Worker جدید `azadv2ray-staging` در 2026-12-29 با bundle کامپایل‌شده از commit `145fcbaf` و GitHub Actions run `52524975284` منتشر شد. این bundle شامل API موجودی فایل‌های منبع و پنل نمایش آن است. smoke مربوط به آن run به دلیل قدیمی بودن نسخه staging پیش از deploy شکست خورد؛ پس از آن bundle همان commit مستقر شد و smoke پس از deploy در run `52525268531` با موفقیت اجرا شد.
 - Worker آزمایشی: https://azadv2ray-staging.tir140412.workers.dev
 - Bindingها پس از انتشار بررسی شده‌اند: `DB` به دیتابیس staging، `APP_ENV=staging` و نام عمومی AZADV2RAY STAGING.
 - Workers.dev فعال است؛ observability فعال است.
