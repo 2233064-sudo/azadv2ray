@@ -16,7 +16,8 @@
 
 ## بازمانده پیش از بهره‌برداری عمومی
 - [ ] استقرار کنترل‌شده نسخه ممیزی‌شده روی staging؛ فقط پس از تأیید مالک و backup.
-- [ ] تست مرورگر واقعی و بررسی CSP nonce، console، فرم‌ها و رابط موبایل.
+- [x] تست Chromium headless با CSP nonce، bootstrap/login/dashboard/logout، console، runtime errors و viewport موبایل 390px روی Worker/D1 محلی.
+- [ ] آزمون UI روی Worker staging زنده و دستگاه Android فیزیکی.
 - [x] تست یکپارچه CSRF با نشست معتبر روی D1/Worker محلی: cross-origin=403 و same-origin=201؛ آزمون مرورگر واقعی همچنان باقی است.
 - [ ] penetration test مستقل شامل XSS، SSRF، کنترل دسترسی، brute-force و abuse.
 - [ ] log redaction، retention و مانیتورینگ عملیاتی.
