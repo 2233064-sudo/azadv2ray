@@ -12,7 +12,16 @@ describe("parseConfigUri", () => {
     expect(() => parseConfigUri("not-a-uri")).toThrow();
     expect(() => parseConfigUri("vless://" + "x".repeat(8200))).toThrow("URI length outside allowed bounds");
   });
-  it("decodes a VMess JSON payload and validates its endpoint", () => {\n    const payload = btoa(JSON.stringify({ v: "2", add: "vmess.example", port: "8443", id: "00000000-0000-0000-0000-000000000001" }));\n    const result = parseConfigUri("vmess://" + payload);\n    expect(result.host).toBe("vmess.example");\n    expect(result.port).toBe(8443);\n  });\n  it("rejects malformed VMess payloads", () => {\n    expect(() => parseConfigUri("vmess://not-base64-json")).toThrow();\n  });\n  it("rejects unsupported schemes", () => {
+  it("decodes a VMess JSON payload and validates its endpoint", () => {
+    const payload = btoa(JSON.stringify({ v: "2", add: "vmess.example", port: "8443", id: "00000000-0000-0000-0000-000000000001" }));
+    const result = parseConfigUri("vmess://" + payload);
+    expect(result.host).toBe("vmess.example");
+    expect(result.port).toBe(8443);
+  });
+  it("rejects malformed VMess payloads", () => {
+    expect(() => parseConfigUri("vmess://not-base64-json")).toThrow();
+  });
+  it("rejects unsupported schemes", () => {
     expect(() => parseConfigUri("javascript://alert(1)")).toThrow("Unsupported protocol");
   });
   it("rejects missing ports", () => {
