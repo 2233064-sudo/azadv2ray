@@ -61,6 +61,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Test real browser, CSP and mobile RTL layout
         run: node scripts/browser-smoke.mjs
+      - name: Test live staging UI read-only at mobile viewport
+        run: node scripts/browser-live-smoke.mjs
 
 
   smoke-staging-readonly:
