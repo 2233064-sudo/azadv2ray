@@ -9,6 +9,7 @@
 - [x] تست‌های جدید CSP، bootstrap و login rate limiting؛ مجموع 81 آزمون موفق؛ local D1 و Worker HTTP smoke نیز موفق.
 - [x] ایزوله‌سازی پیکربندی پیش‌فرض و env.staging از Worker/D1های زنده با placeholder.
 - [x] پیکربندی مستقل wrangler.staging-live.toml برای ساخت dry-run با Worker و D1 واقعی؛ CI ساخت این هدف را بدون انتشار با موفقیت اعتبارسنجی کرد.
+- [x] دریافت و بررسی هر دو artifact نهایی CI؛ SHA-256 با digest اعلام‌شده GitHub تطبیق داده شد و `node --check` برای هر دو فایل JS موفق بود.
 - [x] GET-only smoke روی Worker staging زنده: health/database connected، سه منبع و صفر قابل انتشار، admin و auth بدون نشست هر دو 401؛ بدون POST یا write.
 - [x] حذف اسکریپت‌های deploy مستقیم تا زمان تأیید انتشار.
 - [x] GitHub Actions در workflow ممیزی به SHA ثابت pin شده‌اند.
@@ -20,7 +21,8 @@
 ## بازمانده پیش از بهره‌برداری عمومی
 - [ ] استقرار کنترل‌شده نسخه ممیزی‌شده روی staging؛ فقط پس از تأیید مالک و backup.
 - [x] تست Chromium headless با CSP nonce، bootstrap/login/dashboard/logout، console، runtime errors و viewport موبایل 390px روی Worker/D1 محلی.
-- [ ] آزمون UI روی Worker staging زنده و دستگاه Android فیزیکی؛ فعلاً فقط HTTP GET smoke زنده موفق است و تست مرورگر روی Worker زنده انجام نشده.
+- [x] آزمون Chromium روی UI زنده staging با viewport 390px: صفحه و فرم ورود نمایش داده شد، داشبورد بدون نشست مخفی بود، هیچ درخواست تغییردهنده‌ای ارسال نشد و خطای runtime/console/CSP دیده نشد.
+- [ ] آزمون UI روی گوشی Android فیزیکی.
 - [x] تست یکپارچه CSRF با نشست معتبر روی D1/Worker محلی: cross-origin=403 و same-origin=201؛ آزمون مرورگر واقعی همچنان باقی است.
 - [ ] penetration test مستقل شامل XSS، SSRF، کنترل دسترسی، brute-force و abuse.
 - [ ] log redaction، retention و مانیتورینگ عملیاتی؛ در تنظیمات زنده query-string redaction خاموش گزارش شده است.
