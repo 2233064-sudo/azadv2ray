@@ -6,13 +6,14 @@
 - [x] CSP nonce به‌جای unsafe-inline.
 - [x] محدودسازی bootstrap پس از پنج تلاش ناموفق در 15 دقیقه.
 - [x] محدودیت login مستقل برای IP و IP+ایمیل.
-- [x] تست‌های جدید CSP، bootstrap و login rate limiting؛ مجموع 73 آزمون موفق؛ local D1 و Worker HTTP smoke نیز موفق.
+- [x] تست‌های جدید CSP، bootstrap و login rate limiting؛ مجموع 77 آزمون موفق؛ local D1 و Worker HTTP smoke نیز موفق.
 - [x] ایزوله‌سازی پیکربندی پیش‌فرض و env.staging از Worker/D1های زنده با placeholder.
 - [x] حذف اسکریپت‌های deploy مستقیم تا زمان تأیید انتشار.
 - [x] GitHub Actions در workflow ممیزی به SHA ثابت pin شده‌اند.
 - [x] release safety gate، local D1 migrations، Worker HTTP smoke، bootstrap lockout و login IP lockout روی D1 محلی و build dry-run موفق.
 - [x] مستندسازی backup، Time Travel و restore در docs/RECOVERY.md.
 - [x] ثبت وضعیت منابع و محدودیت مجوزها.
+- [x] الزام ارجاع HTTPS، زمان بازبینی و شناسه بازبین در مسیر فعال‌سازی و همگام‌سازی منبع؛ ارجاع به‌تنهایی مجوز حقوقی را اثبات نمی‌کند.
 
 ## بازمانده پیش از بهره‌برداری عمومی
 - [ ] استقرار کنترل‌شده نسخه ممیزی‌شده روی staging؛ فقط پس از تأیید مالک و backup.
