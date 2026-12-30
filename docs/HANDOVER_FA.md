@@ -36,7 +36,7 @@
 ## وضعیت محیط‌های زنده
 
 - Worker staging هنوز نسخه 17 است؛ اصلاحات شاخه ممیزی روی آن مستقر نشده‌اند. GET-only smoke و Chromium live smoke موفق شدند: health/database connected، سه منبع و صفر قابل انتشار، endpointهای مدیریتی بدون نشست 401، پنل در 390px قابل نمایش، و بدون هیچ write.
-- Production Worker منتشر نشده است.
+- Production Worker منتشر نشده است. D1 تولیدی `azadv2ray-db` وجود دارد و شش migration را دارد، اما کاربران/کانفیگ‌ها/فایل‌های منبع/اشتراک‌ها صفرند؛ سه منبع آن نیز غیرفعال و بدون شواهد مجوز هستند.
 - D1 staging در بررسی فقط‌خواندنی، دارای شش migration ثبت‌شده از `0001_initial.sql` تا `0006_disable_unknown_country.sql` است؛ هیچ migration یا write جدیدی در این ممیزی انجام نشده است.
 - شمارش زنده جداول کاربردی: `users=0`، `configs=0`، `source_files=0`، `subscriptions=0`، `audit_logs=0` و `source_sync_history=0`.
 - سه منبع در D1 ثبت شده‌اند و هر سه غیرفعال‌اند؛ وضعیت مجوز دو منبع `unknown` و منبع ZEUS `restricted` است. فیلدهای `license_evidence`، `license_reviewed_at` و `license_reviewed_by` برای هر سه منبع خالی‌اند.
