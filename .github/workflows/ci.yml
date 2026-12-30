@@ -25,12 +25,21 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - name: Include generated dependency lock for reproducible installs
-        run: cp package-lock.json dist/package-lock.json
+      - name: Build dry-run against verified live staging bindings
+        run: npm run build:staging-live
+      - name: Include generated dependency locks for reproducible installs
+        run: |
+          cp package-lock.json dist/package-lock.json
+          cp package-lock.json dist-staging-live/package-lock.json
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: azadv2ray-staging-bundle
           path: dist/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: azadv2ray-live-staging-dry-run
+          path: dist-staging-live/
           if-no-files-found: error
 
   browser-smoke:
