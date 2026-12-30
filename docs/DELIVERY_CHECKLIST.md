@@ -2,11 +2,11 @@
 
 ## تکمیل‌شده در شاخه ممیزی
 - [x] بازیابی شاخه دارای سورس ماژولار TypeScript و تطبیق با commit سورس Worker نسخه 17.
-- [x] CI پایه سورس: 68 آزمون، typecheck، npm audit، build و smoke staging موفق.
+- [x] CI پایه سورس: اجرای اولیه 68 آزمون؛ آخرین CI روی شاخه ممیزی 81 آزمون در 21 فایل، typecheck، npm audit و build موفق.
 - [x] CSP nonce به‌جای unsafe-inline.
 - [x] محدودسازی bootstrap پس از پنج تلاش ناموفق در 15 دقیقه.
 - [x] محدودیت login مستقل برای IP و IP+ایمیل.
-- [x] تست‌های جدید CSP، bootstrap و login rate limiting؛ مجموع 77 آزمون موفق؛ local D1 و Worker HTTP smoke نیز موفق.
+- [x] تست‌های جدید CSP، bootstrap و login rate limiting؛ مجموع 81 آزمون موفق؛ local D1 و Worker HTTP smoke نیز موفق.
 - [x] ایزوله‌سازی پیکربندی پیش‌فرض و env.staging از Worker/D1های زنده با placeholder.
 - [x] حذف اسکریپت‌های deploy مستقیم تا زمان تأیید انتشار.
 - [x] GitHub Actions در workflow ممیزی به SHA ثابت pin شده‌اند.
@@ -27,7 +27,7 @@
 - [ ] مجوز کتبی قابل اتکا برای هر منبع پیش از فعال‌سازی.
 - [ ] sync محدود و کنترل‌شده فقط برای منبع دارای مجوز.
 - [ ] health check واقعی فقط برای endpointهایی که تست اتصال آن‌ها مجاز است.
-- [ ] backup مستقل و restore drill موفق روی D1 تازه.
+- [ ] backup مستقل دریافت‌شده و restore drill موفق روی D1 تازه (Export در Cloudflare کامل گزارش شده، اما فایل مستقل دریافت و restore نشده است).
 - [ ] تمرین rollback Worker و بررسی سازگاری schema.
 - [ ] تصمیم مالک درباره public/private بودن مخزن و branch protection برای main.
 - [ ] تصمیم مالک درباره public workers.dev برای staging.
