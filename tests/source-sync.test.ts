@@ -18,6 +18,7 @@ const sourceRow = {
   branch: "main",
   enabled: 1,
   license_status: "approved" as const,
+  license_evidence: "Written permission reference 2026-12",
   priority: 20
 };
 const file = {
@@ -95,6 +96,20 @@ describe("approved source synchronization", () => {
 
   it("refuses disabled or unapproved sources before fetching data", async () => {
     const { env, sqlLog } = fakeEnv({ source: { ...sourceRow, enabled: 0 } });
+    await expect(syncApprovedSource(env, "proxy-atlas")).rejects.toThrow("Source is disabled or its license is not approved");
+    expect(discoverMock).not.toHaveBeenCalled();
+    expect(sqlLog.some(item => item.sql.startsWith("INSERT INTO source_sync_history"))).toBe(false);
+  });
+
+  it.each([
+    { license_status: "unknown", license_evidence: "Written permission reference 2026-12" },
+    { license_status: "restricted", license_evidence: "Written permission reference 2026-12" },
+    { license_status: "approved", license_evidence: null },
+    { license_status: "approved", license_evidence: "short" }
+  ])("refuses an enabled source without approved, sufficiently documented license evidence", async (license) => {
+    const { env, sqlLog } = fakeEnv({
+      source: { ...sourceRow, enabled: 1, ...license } as typeof sourceRow
+    });
     await expect(syncApprovedSource(env, "proxy-atlas")).rejects.toThrow("Source is disabled or its license is not approved");
     expect(discoverMock).not.toHaveBeenCalled();
     expect(sqlLog.some(item => item.sql.startsWith("INSERT INTO source_sync_history"))).toBe(false);
