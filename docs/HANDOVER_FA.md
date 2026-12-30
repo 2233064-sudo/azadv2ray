@@ -90,3 +90,15 @@
 در GitHub مخزن `2233064-sudo/azadv2ray` وارد مسیر **Settings → Secrets and variables → Actions → New repository secret** شوید و Secret با نام دقیق `CLOUDFLARE_API_TOKEN` بسازید. مقدار آن باید یک Cloudflare API Token محدود به همان حساب و با مجوز **Workers Scripts: Edit** باشد؛ در صورت امکان دسترسی را به Worker آزمایشی محدود کنید. از Global API Key استفاده نکنید. مقدار توکن را در گفتگو، کد، فایل مخزن یا گزارش Actions قرار ندهید. پس از ذخیره، یک commit جدید روی شاخه ممیزی یا اجرای مجدد workflow لازم است تا استقرار کنترل‌شده اجرا شود.
 
 این توکن صرفاً برای استقرار Worker آزمایشی `azadv2ray-staging` است. این مجوز هیچ اجازه‌ای برای استقرار Production، تغییر D1 اصلی، فعال‌سازی منابع upstream یا ساخت حساب مالک ایجاد نمی‌کند. Secret جداگانه `ADMIN_BOOTSTRAP_TOKEN` تا بعد از استقرار امن نباید تنظیم شود.
+
+
+## بازبینی تکمیلی پس از پایان CI، 2026-12-30
+
+- اجرای push شماره [52719260067](https://github.com/2233064-sudo/azadv2ray/actions/runs/52719260067) اکنون کامل است: `quality=success`، `browser-smoke=success` و `publish-bundle=success`. استقرار همچنان به علت نبود `CLOUDFLARE_API_TOKEN` شکست fail-closed دارد؛ بنابراین jobهای smoke وابسته به نسخه جدید اجرا نشده‌اند.
+- بررسی مجدد Cloudflare در زمان این بازبینی: Worker `azadv2ray-staging` همچنان همان deployment فعال با 100٪ ترافیک روی version `55207a68-3fe0-44d0-9822-cea1be5525fb` است که در 2026-12-29 ساخته شده؛ نسخه ممیزی‌شده commit `bef45dba205f99327bb3de773ae0fea565dda5a6` هنوز روی Worker فعال نشده است.
+- Binding زنده Worker به D1 با نام `azadv2ray-staging-db` تأیید شد؛ workers.dev برای `azadv2ray-staging.tir140412.workers.dev` فعال است. این تأیید فقط وضعیت اتصال/پیکربندی است، نه تأیید انتشار نسخه جدید.
+- تنظیمات observability اکنون دوباره خوانده شد: `redact_query_string=true`، logs enabled و persist، traces disabled. این وضعیت نسبت به مقدار قبلی `false` اصلاح و تأیید شده است.
+- فهرست Secretهای Worker در Cloudflare خالی است؛ به‌ویژه `ADMIN_BOOTSTRAP_TOKEN` هنوز ایجاد نشده است. این Secret نباید پیش از استقرار نسخه امن و آماده‌سازی حساب مالک اضافه شود.
+- شمارش read-only دوباره روی D1 staging انجام شد: users=0، configs=0، source_files=0، subscriptions=0، audit_logs=0 و source_sync_history=0. شناسایی جداول نیز 17 جدول را نشان داد. هیچ write اجرا نشد.
+
+**تفسیر:** آزمون کد و مرورگر روی commit ممیزی موفق است، ولی این نتایج جایگزین آزمون روی Worker پس از استقرار نیستند. هیچ‌یک از نسخه فعال Worker، داده‌های D1 یا وضعیت منابع upstream با این بازبینی تغییر داده نشد.
