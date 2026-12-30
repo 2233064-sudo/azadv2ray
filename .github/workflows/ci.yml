@@ -134,25 +134,33 @@ jobs:
       - name: Publish tested bundle to isolated build branch
         env:
           SOURCE_SHA: ${{ github.sha }}
+          SOURCE_REF: ${{ github.ref }}
           RUN_ID: ${{ github.run_id }}
         run: |
-          git fetch origin develop/foundation
-          LATEST_SHA=$(git rev-parse origin/develop/foundation)
-          if [ "$LATEST_SHA" != "$SOURCE_SHA" ]; then
-            echo "Stale build; current source is $LATEST_SHA. Skipping publication."
-            exit 0
+          TARGET_BRANCH="build/audit-staging-bundle"
+          if [ "$SOURCE_REF" = "refs/heads/develop/foundation" ]; then
+            TARGET_BRANCH="build/staging-bundle"
+            git fetch origin develop/foundation
+            LATEST_SHA=$(git rev-parse origin/develop/foundation)
+            if [ "$LATEST_SHA" != "$SOURCE_SHA" ]; then
+              echo "Stale foundation build; current source is $LATEST_SHA. Skipping publication."
+              exit 0
+            fi
+          elif [ "$SOURCE_REF" != "refs/heads/audit/foundation-review-2026-12-29" ]; then
+            echo "Unsupported source ref: $SOURCE_REF"
+            exit 1
           fi
           mkdir -p "$RUNNER_TEMP/azadv2ray-dist"
           cp -R dist/. "$RUNNER_TEMP/azadv2ray-dist/"
-          git checkout --orphan build/staging-bundle
+          git checkout --orphan "$TARGET_BRANCH"
           git rm -rf . || true
           mkdir -p dist
           cp -R "$RUNNER_TEMP/azadv2ray-dist/." dist/
-          printf '%s\n' "$SOURCE_SHA" > dist/SOURCE_COMMIT.txt
-          printf '%s\n' "$RUN_ID" > dist/BUILD_RUN.txt
+          printf '%s\\n' "$SOURCE_SHA" > dist/SOURCE_COMMIT.txt
+          printf '%s\\n' "$RUN_ID" > dist/BUILD_RUN.txt
           git add -f dist/
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "build: publish tested staging bundle"
-          git push --force origin HEAD:refs/heads/build/staging-bundle
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "build: publish tested bundle from $SOURCE_REF"
+          git push --force origin "HEAD:refs/heads/$TARGET_BRANCH"
 
   smoke-staging:
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop/foundation'
