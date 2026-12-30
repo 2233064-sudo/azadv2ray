@@ -4,7 +4,7 @@ import { countryNameFromCode, discoverSourceData } from "./discover";
 
 interface SourceRow {
   id: string; name: string; repository: string; branch: string; enabled: number;
-  license_status: SourceDefinition["licenseStatus"]; priority: number;
+  license_status: SourceDefinition["licenseStatus"]; license_evidence: string | null; priority: number;
 }
 interface FileRow {
   path: string;
@@ -34,14 +34,15 @@ async function runBatches(env: Env, statements: D1PreparedStatement[], chunkSize
 
 export async function syncApprovedSource(env: Env, sourceId: string): Promise<SyncResult> {
   const row = await env.DB.prepare(
-    "SELECT id, name, repository, branch, enabled, license_status, priority FROM sources WHERE id = ? LIMIT 1"
+    "SELECT id, name, repository, branch, enabled, license_status, license_evidence, priority FROM sources WHERE id = ? LIMIT 1"
   ).bind(sourceId).first<SourceRow>();
   if (!row) throw new Error("Source not found");
   const source: SourceDefinition = {
     id: row.id, name: row.name, repository: row.repository, branch: row.branch,
     enabled: row.enabled === 1, licenseStatus: row.license_status, priority: row.priority
   };
-  if (!source.enabled || source.licenseStatus !== "approved") {
+  if (!source.enabled || source.licenseStatus !== "approved" ||
+      typeof row.license_evidence !== "string" || row.license_evidence.trim().length < 10) {
     throw new Error("Source is disabled or its license is not approved");
   }
 
