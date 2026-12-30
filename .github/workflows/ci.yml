@@ -85,7 +85,7 @@ jobs:
           test "$code" = "401"
 
   publish-bundle:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/develop/foundation'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/develop/foundation' || github.ref == 'refs/heads/audit/foundation-review-2026-12-29')
     needs: quality
     runs-on: ubuntu-latest
     concurrency:
