@@ -4,11 +4,15 @@ import type { Env } from "../src/types";
 
 describe("source licensing gate", () => {
   it("requires approved status and documented evidence before enabling", () => {
-    expect(canEnableSource("unknown", "Permission received in writing")).toBe(false);
-    expect(canEnableSource("restricted", "Permission received in writing")).toBe(false);
-    expect(canEnableSource("approved", null)).toBe(false);
-    expect(canEnableSource("approved", "short")).toBe(false);
-    expect(canEnableSource("approved", "Written permission reference 2026-01")).toBe(true);
+    expect(canEnableSource("unknown", "https://docs.example.org/permission/record", "2026-12-30", "owner-1")).toBe(false);
+    expect(canEnableSource("restricted", "https://docs.example.org/permission/record", "2026-12-30", "owner-1")).toBe(false);
+    expect(canEnableSource("approved", null, "2026-12-30", "owner-1")).toBe(false);
+    expect(canEnableSource("approved", "short", "2026-12-30", "owner-1")).toBe(false);
+    expect(canEnableSource("approved", "Written permission reference 2026-01", "2026-12-30", "owner-1")).toBe(false);
+    expect(canEnableSource("approved", "http://docs.example.org/permission/record", "2026-12-30", "owner-1")).toBe(false);
+    expect(canEnableSource("approved", "https://docs.example.org/permission/record", null, "owner-1")).toBe(false);
+    expect(canEnableSource("approved", "https://docs.example.org/permission/record", "2026-12-30", null)).toBe(false);
+    expect(canEnableSource("approved", "https://drive.google.com/file/d/real-document-id/view", "2026-12-30", "owner-1")).toBe(true);
   });
 });
 
@@ -20,7 +24,7 @@ describe("source reactivation safety", () => {
         return {
           sql,
           bind() { return this; },
-          async first() { return { id: "proxy-atlas", license_status: "approved", license_evidence: "Written owner approval reference 2026-12" }; }
+          async first() { return { id: "proxy-atlas", license_status: "approved", license_evidence: "https://drive.google.com/file/d/real-document-id/view", license_reviewed_at: "2026-12-30", license_reviewed_by: "owner-1" }; }
         };
       },
       async batch(statements: Array<{ sql?: string }>) {
