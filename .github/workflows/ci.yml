@@ -73,7 +73,8 @@ jobs:
       - name: Check live staging with read-only HTTP requests
         run: |
           base=https://azadv2ray-staging.tir140412.workers.dev
-          curl --fail --silent --show-error "$base/" | grep -q "AZADV2RAY"
+          curl --fail --silent --show-error --output /tmp/staging-home.html "$base/"
+          grep -q "AZADV2RAY" /tmp/staging-home.html
           curl --fail --silent --show-error "$base/api/v1/health" | jq -e '.status == "ok" and .database == "connected"'
           curl --fail --silent --show-error "$base/api/v1/sources" | jq -e '.publishableCount == 0 and (.sources | length == 3)'
           code=$(curl --silent --output /tmp/admin-response --write-out '%{http_code}' "$base/api/v1/admin/sources")
@@ -128,12 +129,14 @@ jobs:
     steps:
       - name: Check deployed staging runtime
         run: |
-          curl --fail --silent --show-error https://azadv2ray-staging.tir140412.workers.dev/ | grep -q "AZADV2RAY"
-          curl --fail --silent --show-error https://azadv2ray-staging.tir140412.workers.dev/ | grep -q "تاریخچه همگام‌سازی"
-          curl --fail --silent --show-error https://azadv2ray-staging.tir140412.workers.dev/ | grep -q "مدیریت اشتراک‌ها"
-          curl --fail --silent --show-error https://azadv2ray-staging.tir140412.workers.dev/ | grep -q "نمایش فایل‌های منبع"
-          curl --fail --silent --show-error https://azadv2ray-staging.tir140412.workers.dev/ | grep -q "قرنطینه"
-          curl --fail --silent --show-error https://azadv2ray-staging.tir140412.workers.dev/ | grep -q "رد کانفیگ"
+          base=https://azadv2ray-staging.tir140412.workers.dev
+          curl --fail --silent --show-error --output /tmp/staging-home.html "$base/"
+          grep -q "AZADV2RAY" /tmp/staging-home.html
+          grep -q "تاریخچه همگام‌سازی" /tmp/staging-home.html
+          grep -q "مدیریت اشتراک‌ها" /tmp/staging-home.html
+          grep -q "نمایش فایل‌های منبع" /tmp/staging-home.html
+          grep -q "قرنطینه" /tmp/staging-home.html
+          grep -q "رد کانفیگ" /tmp/staging-home.html
           curl --fail --silent --show-error https://azadv2ray-staging.tir140412.workers.dev/api/v1/health | jq -e '.status == "ok" and .database == "connected"'
           curl --fail --silent --show-error https://azadv2ray-staging.tir140412.workers.dev/api/v1/sources | jq -e '.publishableCount == 0 and (.sources | length == 3)'
           code=$(curl --silent --output /tmp/admin-response --write-out '%{http_code}' https://azadv2ray-staging.tir140412.workers.dev/api/v1/admin/sources)
