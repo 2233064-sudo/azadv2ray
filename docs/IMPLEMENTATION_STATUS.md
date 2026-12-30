@@ -14,6 +14,7 @@
 - Worker `azadv2ray-staging` همچنان نسخه 17 را با 100٪ ترافیک اجرا می‌کند؛ deployment ID `bf76298c-0a0e-4d3a-8b0c-b8cb144fe131` و version ID `55207a68-3fe0-44d0-9822-cea1be5525fb` است. هیچ نسخه جدیدی روی آن منتشر نشده است.
 - پیکربندی Wrangler ایزوله recovery دست‌نخورده باقی مانده است. فایل جداگانه `wrangler.staging-live.toml` فقط برای ساخت dry-run با نام Worker و D1 واقعی اضافه شده؛ اسکریپت deploy برای staging یا production وجود ندارد.
 - Worker staging به D1 با نام `azadv2ray-staging-db` متصل است. بررسی مستقیم SQLite شش migration را تأیید کرد: `0001_initial.sql` تا `0006_disable_unknown_country.sql`.
+- D1 تولیدی `azadv2ray-db` نیز شش migration مشابه دارد؛ شمارش users/configs/source_files/subscriptions صفر است و سه منبع ثبت‌شده آن نیز غیرفعال و بدون evidence/review هستند. در فهرست Workerهای Cloudflare هیچ Worker تولیدی AZADV2RAY وجود ندارد؛ فقط `azadv2ray-staging` مشاهده شد.
 - شمارش زنده: users=0، configs=0، source_files=0، subscriptions=0، audit_logs=0 و source_sync_history=0.
 - سه منبع ثبت‌شده: AzadNet Clash و Proxy Atlas با `license_status=unknown` و ZEUS با `license_status=restricted`. هر سه `enabled=0` هستند و evidence/review fields خالی‌اند.
 - Worker هیچ binding از نوع Secret ندارد؛ فهرست API مربوط به secrets خالی است. در نتیجه Secret لازم برای bootstrap مالک و حساب owner زنده هنوز وجود ندارد.
