@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { canEnableSource, setSourceEnabled } from "../src/modules/config-sources/admin";
+import { isVerifiableLicenseEvidence } from "../src/modules/config-sources/license-evidence";
 import type { Env } from "../src/types";
+
+describe("license evidence URL validation", () => {
+  it("accepts HTTPS document references and rejects placeholders or unsafe URLs", () => {
+    expect(isVerifiableLicenseEvidence("https://drive.google.com/file/d/document-123/view")).toBe(true);
+    expect(isVerifiableLicenseEvidence("https://example.invalid/permission")).toBe(false);
+    expect(isVerifiableLicenseEvidence("https://docs.example.test/permission")).toBe(false);
+    expect(isVerifiableLicenseEvidence("http://drive.google.com/file/d/document-123/view")).toBe(false);
+    expect(isVerifiableLicenseEvidence("https://user:pass@drive.google.com/file/d/document-123/view")).toBe(false);
+  });
+});
 
 describe("source licensing gate", () => {
   it("requires approved status and documented evidence before enabling", () => {
