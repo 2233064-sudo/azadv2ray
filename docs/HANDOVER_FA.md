@@ -20,23 +20,26 @@
 
 ### آخرین نتیجه CI
 
-[GitHub Actions run 52708000453](https://github.com/2233064-sudo/azadv2ray/actions/runs/52614245886)
+[GitHub Actions run 52708722812](https://github.com/2233064-sudo/azadv2ray/actions/runs/52708722812)
 
-- 21 فایل تست، 77 آزمون واحد موفق.
+- 21 فایل تست، 81 آزمون واحد موفق.
 - TypeScript typecheck موفق.
 - npm audit: صفر آسیب‌پذیری High/Critical.
 - مهاجرت‌های D1 محلی و smoke test HTTP موفق.
 - CSRF با نشست معتبر: cross-origin برابر 403 و same-origin برابر 201.
 - تست Chromium موفق؛ بدون CSP violation، خطای runtime یا خطای console غیرمنتظره.
 - Wrangler dry-run build موفق.
-- انتشار bundle و smoke staging در این شاخه عمداً اجرا نشده‌اند.
+- انتشار bundle و smoke staging در این شاخه عمداً اجرا نشده‌اند؛ در آخرین اجرا، jobهای `publish-bundle` و `smoke-staging` با وضعیت skipped ثبت شدند.
 - اصلاح تکمیلی دروازه مجوز: منبع برای فعال‌سازی و همگام‌سازی به وضعیت approved، ارجاع HTTPS معتبر، زمان بازبینی و شناسه بازبین نیاز دارد؛ رشته متنی آزاد به‌تنهایی کافی نیست.
 
 ## وضعیت محیط‌های زنده
 
 - Worker staging هنوز نسخه 17 است؛ اصلاحات شاخه ممیزی روی آن مستقر نشده‌اند.
 - Production Worker منتشر نشده است.
-- D1 staging و Production در ممیزی فقط‌خواندنی بررسی شده‌اند؛ هیچ migration یا write جدیدی انجام نشده است.
+- D1 staging در بررسی فقط‌خواندنی، دارای شش migration ثبت‌شده از `0001_initial.sql` تا `0006_disable_unknown_country.sql` است؛ هیچ migration یا write جدیدی در این ممیزی انجام نشده است.
+- شمارش زنده جداول کاربردی: `users=0`، `configs=0`، `source_files=0`، `subscriptions=0`، `audit_logs=0` و `source_sync_history=0`.
+- سه منبع در D1 ثبت شده‌اند و هر سه غیرفعال‌اند؛ وضعیت مجوز دو منبع `unknown` و منبع ZEUS `restricted` است. فیلدهای `license_evidence`، `license_reviewed_at` و `license_reviewed_by` برای هر سه منبع خالی‌اند.
+- Export پایگاه staging در Cloudflare وضعیت `complete` گرفته، اما دریافت مستقل فایل و آزمون restore هنوز اثبات نشده است.
 - Secret bootstrap و حساب مالک زنده ایجاد نشده‌اند.
 - هیچ منبع upstream فعال نیست؛ هیچ کانفیگ یا اشتراک قابل انتشار وجود ندارد.
 - هیچ Cron یا همگام‌سازی خودکاری فعال نیست.
