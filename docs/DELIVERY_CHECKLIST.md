@@ -19,9 +19,11 @@
 - [x] الزام ارجاع HTTPS، زمان بازبینی و شناسه بازبین در مسیر فعال‌سازی و همگام‌سازی منبع؛ ارجاع به‌تنهایی مجوز حقوقی را اثبات نمی‌کند.
 
 ## بازمانده پیش از بهره‌برداری عمومی
-- [ ] استقرار کنترل‌شده نسخه ممیزی‌شده روی staging؛ فقط پس از تأیید مالک و backup.
+- [ ] استقرار کنترل‌شده نسخه ممیزی‌شده روی staging؛ CI و مرورگر موفق‌اند، اما GitHub Secret لازم برای deploy هنوز موجود نیست و backup/restore مستقل نیز اثبات نشده است.
 - [x] تست Chromium headless با CSP nonce، bootstrap/login/dashboard/logout، console، runtime errors و viewport موبایل 390px روی Worker/D1 محلی.
 - [x] آزمون Chromium روی UI زنده staging با viewport 390px: صفحه و فرم ورود نمایش داده شد، داشبورد بدون نشست مخفی بود، هیچ درخواست تغییردهنده‌ای ارسال نشد و خطای runtime/console/CSP دیده نشد.
+- [x] CI push شماره 52719260067: quality، browser-smoke و publish-bundle موفق شدند؛ deploy به علت نبود `CLOUDFLARE_API_TOKEN` عمداً fail-closed متوقف شد.
+- [x] اصلاح منطق انتشار بسته audit در commit `78fede947f81eb6b4410f1f9aadbae08021a2c24`: خروجی audit به شاخه مستقل `build/audit-staging-bundle` می‌رود و stale-check مخصوص `develop/foundation` باقی می‌ماند؛ CI این اصلاح در حال اجراست.
 - [ ] آزمون UI روی گوشی Android فیزیکی.
 - [x] تست یکپارچه CSRF با نشست معتبر روی D1/Worker محلی: cross-origin=403 و same-origin=201؛ آزمون مرورگر واقعی همچنان باقی است.
 - [ ] penetration test مستقل شامل XSS، SSRF، کنترل دسترسی، brute-force و abuse.
