@@ -4,14 +4,15 @@
 
 این بخش وضعیت زنده و شواهد قابل بازبینی را ثبت می‌کند؛ بخش‌های پایین‌تر تاریخچه ممیزی‌های قبلی هستند.
 
-- شاخه ممیزی: `audit/foundation-review-2026-12-29`، آخرین Commit تأییدشده در این ثبت: `fdccfea98df580b67660914f6ab33abc98202d53`.
+- شاخه ممیزی: `audit/foundation-review-2026-12-29`، آخرین Commit کد و CI تأییدشده: `fc4d6a8596334dbe3a0b189bc5e8b0291b670c6c`.
 - PR شماره 1 همچنان Open و Draft است و به `develop/foundation` هدف‌گذاری شده؛ هیچ merge به `main` انجام نشده است.
-- CI نهایی روی Commit بالا در [run 52712488570](https://github.com/2233064-sudo/azadv2ray/actions/runs/52712488570) با نتیجه success کامل شد: 21 فایل تست و 81 آزمون موفق، typecheck، npm audit، build، تست‌های D1/HTTP محلی، dry-run برای پیکربندی Worker واقعی staging و تست Chromium.
-- Job جدید `smoke-staging-readonly` نیز روی Worker زنده موفق شد. فقط GET اجرا شد: صفحه عمومی پاسخ معتبر داد، health برابر ok و database برابر connected بود، endpoint منابع سه منبع و صفر منبع قابل انتشار گزارش کرد، و مسیرهای admin/sources و auth/me بدون نشست هر دو 401 دادند. هیچ POST یا write روی محیط زنده اجرا نشد.
+- CI نهایی روی Commit بالا در [run 52713300025](https://github.com/2233064-sudo/azadv2ray/actions/runs/52713300025) با نتیجه success کامل شد: 21 فایل تست و 81 آزمون موفق، typecheck، npm audit، build، تست‌های D1/HTTP محلی، dry-run برای پیکربندی Worker واقعی staging، Chromium محلی و Chromium زنده.
+- آزمون مرورگر روی Worker واقعی staging موفق شد: صفحه در viewport موبایل 390px باز شد، فرم ورود نمایش داده شد، داشبورد بدون احراز هویت مخفی ماند، هیچ درخواست تغییردهنده‌ای ارسال نشد و خطای runtime، console یا CSP مشاهده نشد.
+- آزمون HTTP فقط‌خواندنی زنده نیز موفق شد: صفحه عمومی پاسخ معتبر داد، health برابر ok و database برابر connected بود، endpoint منابع سه منبع و صفر منبع قابل انتشار گزارش کرد، و مسیرهای admin/sources و auth/me بدون نشست هر دو 401 دادند. هیچ POST یا write روی محیط زنده اجرا نشد.
 - Jobهای `publish-bundle` و `smoke-staging` در شاخه ممیزی عمداً skipped هستند؛ هیچ Worker زنده‌ای deploy نشده است.
-- دو artifact مستقل CI تولید و دانلود/بررسی شدند: `azadv2ray-staging-bundle` برای Worker ایزوله recovery با SHA-256 آرشیو `41a73a4b95141bd6c6cd3e0d81a9f0912433b3c4d513bf9367ea220b99709098`، و `azadv2ray-live-staging-dry-run` برای هدف واقعی staging با SHA-256 آرشیو `18a4bb770ce4e276fca65efdb33006f84ec910d21f64a34c56e6ff9d8d8043f4`. هر دو دارای کد JS با SHA-256 یکسان `94ff53abafcbb6b79a4f182edd598ccda7b913e1a32cd81529f8ca0b95fd8e99` هستند و `node --check` موفق بود. artifact live صرفاً خروجی dry-run است، نه نسخه deployشده.
+- دو artifact مستقل CI برای Commit بالا تولید، دانلود و بررسی شدند: `azadv2ray-staging-bundle` برای Worker ایزوله recovery با SHA-256 آرشیو `3d35552988f90fa8ebb3e98551ec1a840394fc0b47d6f4e2f562f9f4861b2464`، و `azadv2ray-live-staging-dry-run` برای هدف واقعی staging با SHA-256 آرشیو `c1bc9593b2bd376715e566ccb62d52e7fc828a8a883d2275db0c2d4205c25799`. هر دو دارای کد JS با SHA-256 یکسان `94ff53abafcbb6b79a4f182edd598ccda7b913e1a32cd81529f8ca0b95fd8e99` هستند و `node --check` موفق بود. artifact live صرفاً خروجی dry-run است، نه نسخه deployشده.
 - Worker `azadv2ray-staging` همچنان نسخه 17 را با 100٪ ترافیک اجرا می‌کند؛ deployment ID `bf76298c-0a0e-4d3a-8b0c-b8cb144fe131` و version ID `55207a68-3fe0-44d0-9822-cea1be5525fb` است. هیچ نسخه جدیدی روی آن منتشر نشده است.
-- پیکربندی Wrangler ایزوله recovery دست‌نخورده باقی مانده است. یک فایل جداگانه `wrangler.staging-live.toml` فقط برای ساخت dry-run با نام Worker و D1 واقعی اضافه شده؛ اسکریپت deploy برای staging یا production وجود ندارد.
+- پیکربندی Wrangler ایزوله recovery دست‌نخورده باقی مانده است. فایل جداگانه `wrangler.staging-live.toml` فقط برای ساخت dry-run با نام Worker و D1 واقعی اضافه شده؛ اسکریپت deploy برای staging یا production وجود ندارد.
 - Worker staging به D1 با نام `azadv2ray-staging-db` متصل است. بررسی مستقیم SQLite شش migration را تأیید کرد: `0001_initial.sql` تا `0006_disable_unknown_country.sql`.
 - شمارش زنده: users=0، configs=0، source_files=0، subscriptions=0، audit_logs=0 و source_sync_history=0.
 - سه منبع ثبت‌شده: AzadNet Clash و Proxy Atlas با `license_status=unknown` و ZEUS با `license_status=restricted`. هر سه `enabled=0` هستند و evidence/review fields خالی‌اند.
@@ -22,7 +23,9 @@
 - مخزن GitHub public است و شاخه ممیزی branch protection ندارد. تصمیم مالک درباره private/public و حفاظت شاخه‌ها هنوز ثبت نشده است.
 - Production Worker منتشر نشده است.
 
-**نتیجه فعلی:** CI، browser smoke محلی و GET-only smoke روی Worker زنده موفق‌اند؛ همچنین بسته dry-run برای پیکربندی واقعی staging ساخته شده است. با این حال نسخه جدید deploy نشده، backup restore نشده، Secret/owner واقعی وجود ندارد و آزمون Android و penetration مستقل باقی است. پروژه هنوز برای بهره‌برداری عمومی یا Production آماده اعلام نمی‌شود.
+**نتیجه فعلی:** CI، browser smoke محلی، browser smoke زنده، HTTP GET-only smoke زنده و هر دو dry-run build موفق‌اند. با این حال نسخه جدید deploy نشده، backup restore نشده، Secret/owner واقعی وجود ندارد و آزمون روی گوشی Android فیزیکی و penetration مستقل باقی است. پروژه هنوز برای بهره‌برداری عمومی یا Production آماده اعلام نمی‌شود.
+
+---
 
 ---
 
