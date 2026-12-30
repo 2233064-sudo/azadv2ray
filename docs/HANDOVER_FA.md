@@ -76,3 +76,17 @@
 - هیچ restore مخرب، تغییر D1 زنده، انتشار Worker یا تغییر دامنه بدون تأیید مشخص مالک انجام نمی‌شود.
 
 **نتیجه تحویل فعلی:** نسخه ممیزی‌شده از آزمون‌های خودکار و مرورگر محلی عبور کرده و برای بازبینی فنی آماده است؛ اما بهره‌برداری عمومی و Production هنوز تأیید نشده‌اند. این سند وضعیت واقعی را ثبت می‌کند و موارد باقی‌مانده را به‌عنوان کار انجام‌شده جا نمی‌زند.
+
+
+## به‌روزرسانی اجرایی 2026-12-30، commit `bef45dba205f99327bb3de773ae0fea565dda5a6`
+
+- گردش‌کار CI اصلاح شد تا شاخه ممیزی بتواند بسته staging را منتشر کند و مسیر استقرار محدود به Worker `azadv2ray-staging` داشته باشد.
+- اجرای push: [run 52719260067](https://github.com/2233064-sudo/azadv2ray/actions/runs/52719260067). Job کنترل کیفیت موفق شد و Job `publish-bundle` نیز موفق شد. Artifact `azadv2ray-staging-bundle` با digest برابر `sha256:451d0fdebfc930d1cf7b45a9f65fb931f89748f1a6e13b423ed94b8906e752c3` ساخته شد. Artifact `azadv2ray-live-staging-dry-run` نیز با digest برابر `sha256:3918d35fe66f180afe551d9d03af2a8465786bf7a057e513a9d0453052f2a39b` ثبت شد.
+- Job `deploy-staging-audit` به علت نبود Secret مخزن با نام `CLOUDFLARE_API_TOKEN` متوقف شد؛ مرحله deploy اجرا نشد و jobهای smoke وابسته به deploy رد شدند. این شکست عمداً fail-closed است و به معنی انتشار موفق نیست.
+- Job مرورگر در آخرین بررسی هنوز در حال اجرا بود؛ نتیجه نهایی browser-smoke باید از همان run خوانده شود.
+
+### تنها اقدام دستی لازم برای بازکردن گیت استقرار Staging
+
+در GitHub مخزن `2233064-sudo/azadv2ray` وارد مسیر **Settings → Secrets and variables → Actions → New repository secret** شوید و Secret با نام دقیق `CLOUDFLARE_API_TOKEN` بسازید. مقدار آن باید یک Cloudflare API Token محدود به همان حساب و با مجوز **Workers Scripts: Edit** باشد؛ در صورت امکان دسترسی را به Worker آزمایشی محدود کنید. از Global API Key استفاده نکنید. مقدار توکن را در گفتگو، کد، فایل مخزن یا گزارش Actions قرار ندهید. پس از ذخیره، یک commit جدید روی شاخه ممیزی یا اجرای مجدد workflow لازم است تا استقرار کنترل‌شده اجرا شود.
+
+این توکن صرفاً برای استقرار Worker آزمایشی `azadv2ray-staging` است. این مجوز هیچ اجازه‌ای برای استقرار Production، تغییر D1 اصلی، فعال‌سازی منابع upstream یا ساخت حساب مالک ایجاد نمی‌کند. Secret جداگانه `ADMIN_BOOTSTRAP_TOKEN` تا بعد از استقرار امن نباید تنظیم شود.
