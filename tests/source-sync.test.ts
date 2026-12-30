@@ -18,7 +18,9 @@ const sourceRow = {
   branch: "main",
   enabled: 1,
   license_status: "approved" as const,
-  license_evidence: "Written permission reference 2026-12",
+  license_evidence: "https://drive.google.com/file/d/real-document-id/view",
+  license_reviewed_at: "2026-12-30T00:00:00.000Z",
+  license_reviewed_by: "owner-1",
   priority: 20
 };
 const file = {
@@ -102,10 +104,13 @@ describe("approved source synchronization", () => {
   });
 
   it.each([
-    { license_status: "unknown", license_evidence: "Written permission reference 2026-12" },
-    { license_status: "restricted", license_evidence: "Written permission reference 2026-12" },
+    { license_status: "unknown", license_evidence: "https://drive.google.com/file/d/real-document-id/view" },
+    { license_status: "restricted", license_evidence: "https://drive.google.com/file/d/real-document-id/view" },
     { license_status: "approved", license_evidence: null },
-    { license_status: "approved", license_evidence: "short" }
+    { license_status: "approved", license_evidence: "short" },
+    { license_status: "approved", license_evidence: "https://drive.google.com/file/d/real-document-id/view", license_reviewed_at: null },
+    { license_status: "approved", license_evidence: "https://drive.google.com/file/d/real-document-id/view", license_reviewed_by: null },
+    { license_status: "approved", license_evidence: "https://example.invalid/permission" }
   ])("refuses an enabled source without approved, sufficiently documented license evidence", async (license) => {
     const { env, sqlLog } = fakeEnv({
       source: { ...sourceRow, enabled: 1, ...license } as typeof sourceRow
