@@ -31,13 +31,14 @@ assert.doesNotMatch(stagingConfig, /ce755d26-add1-4a45-95a6-3f97786b7b7d/, "live
 assert.match(liveStaging, /name = "azadv2ray-staging"/, "live staging dry-run must target the verified staging Worker");
 assert.match(liveStaging, /database_id = "ce755d26-add1-4a45-95a6-3f97786b7b7d"/, "live staging dry-run must bind the verified staging D1");
 assert.match(liveStaging, /workers_dev = true/, "live staging config must match the existing workers.dev setting");
+assert.ok(workflow.includes("npm run build:staging-live"), "CI must validate the live staging target with dry-run");
 assert.ok(!source.includes("script-src 'unsafe-inline'") && !source.includes("style-src 'unsafe-inline'"), "CSP must not allow unsafe-inline");
 assert.ok(source.includes("script-src 'nonce-") && source.includes("style-src 'nonce-"), "CSP nonce must remain enabled");
 assert.ok(bootstrap.includes(">= 5") && bootstrap.includes("datetime('now', '+15 minutes')"), "bootstrap lockout must remain enabled");
 assert.ok(auth.includes('sha256("login-ip|"'), "login must retain the IP-wide rate-limit bucket");
-const actionRefs = [...workflow.matchAll(/uses:\\s+[^@\\s]+@([^\\s#]+)/g)].map(match => match[1]);
+const actionRefs = [...workflow.matchAll(/uses:\s+[^@\s]+@([^\s#]+)/g)].map(match => match[1]);
 assert.ok(actionRefs.length > 0 && actionRefs.every(ref => /^[a-f0-9]{40}$/.test(ref)), "all GitHub Actions must be pinned to immutable commit SHAs");
-assert.ok(workflow.includes("permissions:\\n  contents: read"), "workflow default token permission must remain read-only");
+assert.ok(workflow.includes("permissions:\n  contents: read"), "workflow default token permission must remain read-only");
 function walk(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     const path = new URL(entry.name + (entry.isDirectory() ? "/" : ""), directory);
