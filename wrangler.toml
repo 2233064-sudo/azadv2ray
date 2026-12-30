@@ -13,17 +13,16 @@ database_name = "azadv2ray-dev-db"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
-# Staging build target is the existing Cloudflare staging Worker.
-# CI uses --dry-run only. Do not deploy until backup/restore and owner approval gates pass.
+
 [env.staging]
-name = "azadv2ray-staging"
-workers_dev = true
-vars = { APP_ENV = "staging", PUBLIC_APP_NAME = "AZADV2RAY STAGING" }
+name = "azadv2ray-staging-recovery"
+workers_dev = false
+vars = { APP_ENV = "staging-recovery", PUBLIC_APP_NAME = "AZADV2RAY STAGING RECOVERY" }
 
 [[env.staging.d1_databases]]
 binding = "DB"
-database_name = "azadv2ray-staging-db"
-database_id = "ce755d26-add1-4a45-95a6-3f97786b7b7d"
+database_name = "azadv2ray-staging-recovery-db"
+database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
 [env.staging.triggers]
