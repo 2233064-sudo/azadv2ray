@@ -1,5 +1,28 @@
 # وضعیت عملیاتی AZADV2RAY
 
+## وضعیت فعلی تأییدشده - 2026-12-30
+
+این بخش بر اساس بررسی زنده GitHub و Cloudflare در 2026-12-30 به‌روزرسانی شده است. بخش‌های پایین‌تر تاریخچه ممیزی‌های قبلی هستند و اعداد قدیمی آن‌ها نباید به‌عنوان وضعیت امروز خوانده شوند.
+
+- شاخه ممیزی: `audit/foundation-review-2026-12-29`، آخرین head ثبت‌شده در این بازبینی: `47c71ecab1885bf907599be0f743a3afcf79e14e`.
+- PR شماره 1 همچنان Open و Draft است و به `develop/foundation` هدف‌گذاری شده؛ هیچ merge به `main` انجام نشده است.
+- CI موفق روی head کد قبلی `f6c4e2068706b4449f6e641e749addbef5a1be37`: run [52708722812](https://github.com/2233064-sudo/azadv2ray/actions/runs/52708722812)، شامل 21 فایل تست و 81 آزمون موفق، typecheck، npm audit با صفر آسیب‌پذیری High/Critical، D1/HTTP smoke محلی و Chromium browser smoke.
+- پس از به‌روزرسانی اسناد تحویل، CI جدید run [52710925505](https://github.com/2233064-sudo/azadv2ray/actions/runs/52710925505) روی head `47c71ecab1885bf907599be0f743a3afcf79e14e` آغاز شد؛ quality موفق شده و browser-smoke در زمان ثبت این وضعیت در حال اجرا بود. نتیجه نهایی این run هنوز نباید موفق فرض شود.
+- در runهای شاخه audit، jobهای `publish-bundle` و `smoke-staging` عمداً skipped هستند؛ این شاخه هیچ Worker زنده‌ای را deploy نکرده است.
+- Worker `azadv2ray-staging` همچنان نسخه 17 را با 100٪ ترافیک اجرا می‌کند؛ آخرین deployment ID `bf76298c-0a0e-4d3a-8b0c-b8cb144fe131` و version ID `55207a68-3fe0-44d0-9822-cea1be5525fb` است. کد شاخه ممیزی هنوز روی آن مستقر نشده است.
+- Worker staging به D1 با نام `azadv2ray-staging-db` متصل است. بررسی فقط‌خواندنی مستقیم SQLite شش migration را تأیید کرد: `0001_initial.sql` تا `0006_disable_unknown_country.sql`.
+- شمارش زنده: users=0، configs=0، source_files=0، subscriptions=0، audit_logs=0 و source_sync_history=0.
+- سه منبع ثبت‌شده: AzadNet Clash و Proxy Atlas با `license_status=unknown)، و ZEUS با `license_status=restricted`. هر سه `enabled=0` هستند و evidence/review fields خالی‌اند. هیچ منبع یا همگام‌سازی فعال نیست.
+- Export کامل D1 در Cloudflare ایجاد شده است؛ لینک امضاشده در محیط مرورگر/دانلود فعلی قابل دریافت نبود، بنابراین backup مستقل و restore drill تأیید نشده‌اند.
+- حساب owner زنده و Secret مربوط به bootstrap ایجاد نشده‌اند. هیچ کانفیگ یا اشتراک قابل انتشار وجود ندارد.
+- حساب Cloudflare در حال حاضر 10 D1 دارد و فهرست API ظرفیت ساخت پایگاه یازدهم را نشان نمی‌دهد؛ بنابراین ساخت D1 جدید بدون آزادسازی ظرفیت یا تغییر طرح حساب ممکن نیست.
+- مخزن GitHub public است و شاخه ممیزی branch protection ندارد. تصمیم مالک درباره private/public و حفاظت شاخه‌ها هنوز ثبت نشده است.
+- Production Worker منتشر نشده است.
+
+**نتیجه فعلی:** هسته شاخه ممیزی از CI محلی و مرورگر CI عبور کرده، اما پروژه برای بهره‌برداری عمومی یا Production آماده نیست. گیت‌های باقی‌مانده شامل تست نهایی CI، دریافت و restore پشتیبان، استقرار کنترل‌شده staging با D1 صحیح، آزمون زنده و Android، تست نفوذ مستقل، مجوز کتبی منابع، تنظیم امن owner، تصمیم‌های مخزن/دسترسی، و آماده‌سازی و تأیید Production هستند.
+
+---
+
 آخرین بازبینی: 2026-12-29  
 شاخه توسعه: `develop/foundation`  
 شاخه پایدار: `main`، بدون تغییر و بدون merge از توسعه
