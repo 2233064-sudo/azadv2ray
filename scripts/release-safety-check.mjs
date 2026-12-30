@@ -32,6 +32,7 @@ assert.match(liveStaging, /name = "azadv2ray-staging"/, "live staging dry-run mu
 assert.match(liveStaging, /database_id = "ce755d26-add1-4a45-95a6-3f97786b7b7d"/, "live staging dry-run must bind the verified staging D1");
 assert.match(liveStaging, /workers_dev = true/, "live staging config must match the existing workers.dev setting");
 assert.ok(workflow.includes("npm run build:staging-live"), "CI must validate the live staging target with dry-run");
+assert.ok(workflow.includes("node scripts/browser-live-smoke.mjs"), "CI must run read-only browser smoke against live staging");
 assert.ok(!source.includes("script-src 'unsafe-inline'") && !source.includes("style-src 'unsafe-inline'"), "CSP must not allow unsafe-inline");
 assert.ok(source.includes("script-src 'nonce-") && source.includes("style-src 'nonce-"), "CSP nonce must remain enabled");
 assert.ok(bootstrap.includes(">= 5") && bootstrap.includes("datetime('now', '+15 minutes')"), "bootstrap lockout must remain enabled");
