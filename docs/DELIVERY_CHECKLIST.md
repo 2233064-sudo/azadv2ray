@@ -8,6 +8,8 @@
 - [x] محدودیت login مستقل برای IP و IP+ایمیل.
 - [x] تست‌های جدید CSP، bootstrap و login rate limiting؛ مجموع 81 آزمون موفق؛ local D1 و Worker HTTP smoke نیز موفق.
 - [x] ایزوله‌سازی پیکربندی پیش‌فرض و env.staging از Worker/D1های زنده با placeholder.
+- [x] پیکربندی مستقل wrangler.staging-live.toml برای ساخت dry-run با Worker و D1 واقعی؛ CI ساخت این هدف را بدون انتشار با موفقیت اعتبارسنجی کرد.
+- [x] GET-only smoke روی Worker staging زنده: health/database connected، سه منبع و صفر قابل انتشار، admin و auth بدون نشست هر دو 401؛ بدون POST یا write.
 - [x] حذف اسکریپت‌های deploy مستقیم تا زمان تأیید انتشار.
 - [x] GitHub Actions در workflow ممیزی به SHA ثابت pin شده‌اند.
 - [x] release safety gate، local D1 migrations، Worker HTTP smoke، bootstrap lockout و login IP lockout روی D1 محلی و build dry-run موفق.
@@ -18,16 +20,16 @@
 ## بازمانده پیش از بهره‌برداری عمومی
 - [ ] استقرار کنترل‌شده نسخه ممیزی‌شده روی staging؛ فقط پس از تأیید مالک و backup.
 - [x] تست Chromium headless با CSP nonce، bootstrap/login/dashboard/logout، console، runtime errors و viewport موبایل 390px روی Worker/D1 محلی.
-- [ ] آزمون UI روی Worker staging زنده و دستگاه Android فیزیکی.
+- [ ] آزمون UI روی Worker staging زنده و دستگاه Android فیزیکی؛ فعلاً فقط HTTP GET smoke زنده موفق است و تست مرورگر روی Worker زنده انجام نشده.
 - [x] تست یکپارچه CSRF با نشست معتبر روی D1/Worker محلی: cross-origin=403 و same-origin=201؛ آزمون مرورگر واقعی همچنان باقی است.
 - [ ] penetration test مستقل شامل XSS، SSRF، کنترل دسترسی، brute-force و abuse.
-- [ ] log redaction، retention و مانیتورینگ عملیاتی.
+- [ ] log redaction، retention و مانیتورینگ عملیاتی؛ در تنظیمات زنده query-string redaction خاموش گزارش شده است.
 - [ ] تنظیم Secret bootstrap فقط پس از انتشار نسخه امن و تست زنده.
 - [x] ایجاد حساب owner آزمایشی روی D1 محلی و تست login/logout/change-password؛ حساب/Secret زنده staging هنوز ایجاد نشده است.
 - [ ] مجوز کتبی قابل اتکا برای هر منبع پیش از فعال‌سازی.
 - [ ] sync محدود و کنترل‌شده فقط برای منبع دارای مجوز.
 - [ ] health check واقعی فقط برای endpointهایی که تست اتصال آن‌ها مجاز است.
-- [ ] backup مستقل دریافت‌شده و restore drill موفق روی D1 تازه (Export در Cloudflare کامل گزارش شده، اما فایل مستقل دریافت و restore نشده است).
+- [ ] backup مستقل دریافت‌شده و restore drill موفق روی D1 تازه (Export در Cloudflare کامل گزارش شده، اما URL امضاشده قابل دریافت نبود و فایل SQL مستقل/restore تأیید نشده است).
 - [ ] تمرین rollback Worker و بررسی سازگاری schema.
 - [ ] تصمیم مالک درباره public/private بودن مخزن و branch protection برای main.
 - [ ] تصمیم مالک درباره public workers.dev برای staging.
@@ -40,7 +42,9 @@
 - develop/foundation: سورس پایه و آخرین نسخه منتشرشده staging.
 - audit/foundation-review-2026-12-29: اصلاحات امنیتی و تست‌های جدید؛ deploy نشده.
 - build/staging-bundle: artifact آزمایش‌شده.
-- Worker staging: نسخه 17، بدون تغییر در این ممیزی.
+- Worker staging: نسخه 17، بدون تغییر در این ممیزی؛ GET-only live smoke موفق.
+- Wrangler live target: فقط dry-run ساخته و اعتبارسنجی شده؛ deploy انجام نشده.
+- Worker secrets: فهرست خالی؛ bootstrap token و owner زنده وجود ندارند.
 - Worker production: منتشر نشده.
 - D1 staging/production: هیچ write یا migration در این ممیزی انجام نشده.
 - منابع upstream: همگی غیرفعال.
