@@ -11,6 +11,7 @@ const auth = readFileSync(new URL("src/modules/users/auth.ts", root), "utf8");
 const workflow = readFileSync(new URL(".github/workflows/ci.yml", root), "utf8");
 const discovery = readFileSync(new URL("src/modules/config-sources/discover.ts", root), "utf8");
 const githubSource = readFileSync(new URL("src/modules/config-sources/github.ts", root), "utf8");
+const sourceSync = readFileSync(new URL("src/modules/config-sources/sync.ts", root), "utf8");
 
 assert.equal(packageJson.scripts["deploy:production"], undefined, "unguarded production deploy script must not exist");
 assert.equal(packageJson.scripts["deploy:staging"], undefined, "unguarded staging deploy script must not exist");
@@ -42,6 +43,7 @@ for (const file of walk(new URL("src/", root))) {
   assert.ok(!unsafeSinks.some(sink => code.includes(sink)), "unsafe HTML/eval sink found in " + file.pathname);
 }
 assert.ok(githubSource.includes("const ALLOWED_REPOS = new Set("), "GitHub source repositories must remain allowlisted");
+assert.ok(sourceSync.includes("row.license_evidence") && sourceSync.includes("licenseStatus !== \"approved\""), "sync must independently enforce approved license evidence");
 assert.ok(discovery.includes('url.hostname !== "raw.githubusercontent.com"'), "source downloads must use the fixed raw GitHub host");
 assert.ok(discovery.includes('redirect: "error"'), "source downloads must reject redirects");
 console.log("PASS: release safety gates cover non-deployable Wrangler targets, nonce CSP and authentication rate limits");
