@@ -65,9 +65,39 @@ jobs:
         run: node scripts/browser-live-smoke.mjs
 
 
+  deploy-staging-audit:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/audit/foundation-review-2026-12-29'
+    needs: quality
+    runs-on: ubuntu-latest
+    concurrency:
+      group: azadv2ray-staging-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 194b6386cf0e275cd5678c68c81c7e44
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.24.0
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - name: Require Cloudflare staging deploy credential
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Missing GitHub Actions secret CLOUDFLARE_API_TOKEN. Add a scoped Cloudflare token with Workers Scripts edit permission to continue."
+            exit 1
+          fi
+      - name: Deploy audited source to isolated staging Worker
+        run: npx wrangler deploy --config wrangler.staging-live.toml
+
   smoke-staging-readonly:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/audit/')
-    needs: quality
+    needs: [quality, deploy-staging-audit]
     runs-on: ubuntu-latest
     permissions:
       contents: read
