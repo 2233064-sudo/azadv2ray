@@ -6,6 +6,8 @@
 
 ## وضعیت
 
+سورس ماژولار در شاخه develop/foundation نگهداری می‌شود. اصلاحات امنیتی در شاخه مستقل audit/foundation-review-2026-12-29 در حال اعتبارسنجی است؛ main دست‌نخورده مانده و هیچ انتشار جدیدی انجام نشده است.
+
 این پروژه هنوز آماده بهره‌برداری نهایی نیست. توسعه در شاخه `develop/foundation` انجام می‌شود و `main` تا پایان آزمون‌ها دست‌نخورده می‌ماند. نسخه جدید Worker هنوز روی staging منتشر نشده است.
 
 گزارش دقیق: [وضعیت پیاده‌سازی](docs/IMPLEMENTATION_STATUS.md)
@@ -79,7 +81,10 @@ npx wrangler dev --env staging
 - [فهرست منابع](docs/SOURCE_INVENTORY.md)
 - [مجوزها](docs/LICENSING.md)
 - [امنیت](SECURITY.md)
+- [راهنمای تحویل فنی فارسی](docs/HANDOVER_FA.md)
 - [وضعیت پیاده‌سازی](docs/IMPLEMENTATION_STATUS.md)
+- [بازبینی امنیتی](docs/SECURITY_REVIEW.md)
+- [چک‌لیست تحویل](docs/DELIVERY_CHECKLIST.md)
 
 ## License
 

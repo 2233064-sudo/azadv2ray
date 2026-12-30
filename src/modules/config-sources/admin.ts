@@ -1,4 +1,5 @@
 import type { Env } from "../../types";
+import { isVerifiableLicenseEvidence } from "./license-evidence";
 
 interface SourceRow {
   id: string;
@@ -9,19 +10,22 @@ interface SourceRow {
   license_status: string;
   license_evidence: string | null;
   license_reviewed_at: string | null;
+  license_reviewed_by: string | null;
   priority: number;
   last_checked_at: string | null;
   last_success_at: string | null;
   last_error: string | null;
 }
 
-export function canEnableSource(licenseStatus: string, evidence: string | null): boolean {
-  return licenseStatus === "approved" && typeof evidence === "string" && evidence.trim().length >= 10;
+export function canEnableSource(licenseStatus: string, evidence: string | null, reviewedAt: string | null, reviewedBy: string | null): boolean {
+  return licenseStatus === "approved" && isVerifiableLicenseEvidence(evidence) &&
+    typeof reviewedAt === "string" && reviewedAt.length > 0 &&
+    typeof reviewedBy === "string" && reviewedBy.length > 0;
 }
 
 export async function listManagedSources(env: Env): Promise<SourceRow[]> {
   const result = await env.DB.prepare(
-    "SELECT id, name, repository, branch, enabled, license_status, license_evidence, license_reviewed_at, priority, last_checked_at, last_success_at, last_error FROM sources ORDER BY priority ASC, name ASC"
+    "SELECT id, name, repository, branch, enabled, license_status, license_evidence, license_reviewed_at, license_reviewed_by, priority, last_checked_at, last_success_at, last_error FROM sources ORDER BY priority ASC, name ASC"
   ).all<SourceRow>();
   return result.results;
 }
@@ -33,7 +37,7 @@ export async function approveSourceLicense(
   reviewerId: string
 ): Promise<void> {
   const cleanEvidence = evidence.trim();
-  if (cleanEvidence.length < 10 || cleanEvidence.length > 2000) throw new Error("License evidence must contain 10 to 2000 characters");
+  if (!isVerifiableLicenseEvidence(cleanEvidence)) throw new Error("License evidence must be a verifiable HTTPS document URL");
   const source = await env.DB.prepare("SELECT id FROM sources WHERE id = ? LIMIT 1")
     .bind(sourceId).first<{ id: string }>();
   if (!source) throw new Error("Source not found");
@@ -48,10 +52,10 @@ export async function approveSourceLicense(
 
 export async function setSourceEnabled(env: Env, sourceId: string, enabled: boolean, actorId: string): Promise<void> {
   const source = await env.DB.prepare(
-    "SELECT id, license_status, license_evidence FROM sources WHERE id = ? LIMIT 1"
-  ).bind(sourceId).first<{ id: string; license_status: string; license_evidence: string | null }>();
+    "SELECT id, license_status, license_evidence, license_reviewed_at, license_reviewed_by FROM sources WHERE id = ? LIMIT 1"
+  ).bind(sourceId).first<{ id: string; license_status: string; license_evidence: string | null; license_reviewed_at: string | null; license_reviewed_by: string | null }>();
   if (!source) throw new Error("Source not found");
-  if (enabled && !canEnableSource(source.license_status, source.license_evidence)) {
+  if (enabled && !canEnableSource(source.license_status, source.license_evidence, source.license_reviewed_at, source.license_reviewed_by)) {
     throw new Error("Source cannot be enabled without approved license evidence");
   }
   const statements = [
@@ -80,7 +84,7 @@ export function publicSourceSummary(sources: SourceRow[]): {
     enabled: source.enabled === 1,
     licenseStatus: source.license_status,
     publishable: source.enabled === 1 && source.license_status === "approved" &&
-      typeof source.license_evidence === "string" && source.license_evidence.trim().length >= 10
+      canEnableSource(source.license_status, source.license_evidence, source.license_reviewed_at, source.license_reviewed_by)
   }));
   return {
     sources: safeSources,

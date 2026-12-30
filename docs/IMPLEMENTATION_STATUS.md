@@ -1,5 +1,33 @@
 # وضعیت عملیاتی AZADV2RAY
 
+## وضعیت فعلی تأییدشده - 2026-12-30
+
+این بخش وضعیت زنده و شواهد قابل بازبینی را ثبت می‌کند؛ بخش‌های پایین‌تر تاریخچه ممیزی‌های قبلی هستند.
+
+- شاخه ممیزی: `audit/foundation-review-2026-12-29`، آخرین Commit کد و CI تأییدشده: `fc4d6a8596334dbe3a0b189bc5e8b0291b670c6c`.
+- PR شماره 1 همچنان Open و Draft است و به `develop/foundation` هدف‌گذاری شده؛ هیچ merge به `main` انجام نشده است.
+- CI نهایی روی Commit بالا در [run 52713300025](https://github.com/2233064-sudo/azadv2ray/actions/runs/52713300025) با نتیجه success کامل شد: 21 فایل تست و 81 آزمون موفق، typecheck، npm audit، build، تست‌های D1/HTTP محلی، dry-run برای پیکربندی Worker واقعی staging، Chromium محلی و Chromium زنده.
+- آزمون مرورگر روی Worker واقعی staging موفق شد: صفحه در viewport موبایل 390px باز شد، فرم ورود نمایش داده شد، داشبورد بدون احراز هویت مخفی ماند، هیچ درخواست تغییردهنده‌ای ارسال نشد و خطای runtime، console یا CSP مشاهده نشد.
+- آزمون HTTP فقط‌خواندنی زنده نیز موفق شد: صفحه عمومی پاسخ معتبر داد، health برابر ok و database برابر connected بود، endpoint منابع سه منبع و صفر منبع قابل انتشار گزارش کرد، و مسیرهای admin/sources و auth/me بدون نشست هر دو 401 دادند. هیچ POST یا write روی محیط زنده اجرا نشد.
+- Jobهای `publish-bundle` و `smoke-staging` در شاخه ممیزی عمداً skipped هستند؛ هیچ Worker زنده‌ای deploy نشده است.
+- دو artifact مستقل CI برای Commit بالا تولید، دانلود و بررسی شدند: `azadv2ray-staging-bundle` برای Worker ایزوله recovery با SHA-256 آرشیو `3d35552988f90fa8ebb3e98551ec1a840394fc0b47d6f4e2f562f9f4861b2464`، و `azadv2ray-live-staging-dry-run` برای هدف واقعی staging با SHA-256 آرشیو `c1bc9593b2bd376715e566ccb62d52e7fc828a8a883d2275db0c2d4205c25799`. هر دو دارای کد JS با SHA-256 یکسان `94ff53abafcbb6b79a4f182edd598ccda7b913e1a32cd81529f8ca0b95fd8e99` هستند و `node --check` موفق بود. artifact live صرفاً خروجی dry-run است، نه نسخه deployشده.
+- Worker `azadv2ray-staging` همچنان نسخه 17 را با 100٪ ترافیک اجرا می‌کند؛ deployment ID `bf76298c-0a0e-4d3a-8b0c-b8cb144fe131` و version ID `55207a68-3fe0-44d0-9822-cea1be5525fb` است. هیچ نسخه جدیدی روی آن منتشر نشده است.
+- پیکربندی Wrangler ایزوله recovery دست‌نخورده باقی مانده است. فایل جداگانه `wrangler.staging-live.toml` فقط برای ساخت dry-run با نام Worker و D1 واقعی اضافه شده؛ اسکریپت deploy برای staging یا production وجود ندارد.
+- Worker staging به D1 با نام `azadv2ray-staging-db` متصل است. بررسی مستقیم SQLite شش migration را تأیید کرد: `0001_initial.sql` تا `0006_disable_unknown_country.sql`.
+- D1 تولیدی `azadv2ray-db` نیز شش migration مشابه دارد؛ شمارش users/configs/source_files/subscriptions صفر است و سه منبع ثبت‌شده آن نیز غیرفعال و بدون evidence/review هستند. در فهرست Workerهای Cloudflare هیچ Worker تولیدی AZADV2RAY وجود ندارد؛ فقط `azadv2ray-staging` مشاهده شد.
+- شمارش زنده: users=0، configs=0، source_files=0، subscriptions=0، audit_logs=0 و source_sync_history=0.
+- سه منبع ثبت‌شده: AzadNet Clash و Proxy Atlas با `license_status=unknown` و ZEUS با `license_status=restricted`. هر سه `enabled=0` هستند و evidence/review fields خالی‌اند.
+- Worker هیچ binding از نوع Secret ندارد؛ فهرست API مربوط به secrets خالی است. در نتیجه Secret لازم برای bootstrap مالک و حساب owner زنده هنوز وجود ندارد.
+- Observability logs روشن و ذخیره‌شونده است، traces خاموش است و `redact_query_string=false` گزارش شده؛ بازبینی log redaction و retention هنوز لازم است.
+- Export کامل D1 در Cloudflare ایجاد شده است؛ اما URL امضاشده در محیط دانلود/شبکه فعلی قابل دریافت نبود. فایل SQL مستقل و restore drill تأیید نشده‌اند.
+- حساب Cloudflare در حال حاضر 10 D1 دارد و امکان ساخت پایگاه یازدهم در ظرفیت فعلی دیده نمی‌شود.
+- مخزن GitHub public است و شاخه ممیزی branch protection ندارد. تصمیم مالک درباره private/public و حفاظت شاخه‌ها هنوز ثبت نشده است.
+- Production Worker منتشر نشده است.
+
+**نتیجه فعلی:** CI، browser smoke محلی، browser smoke زنده، HTTP GET-only smoke زنده و هر دو dry-run build موفق‌اند. با این حال نسخه جدید deploy نشده، backup restore نشده، Secret/owner واقعی وجود ندارد و آزمون روی گوشی Android فیزیکی و penetration مستقل باقی است. پروژه هنوز برای بهره‌برداری عمومی یا Production آماده اعلام نمی‌شود.
+
+---
+
 آخرین بازبینی: 2026-12-29  
 شاخه توسعه: `develop/foundation`  
 شاخه پایدار: `main`، بدون تغییر و بدون merge از توسعه
@@ -96,3 +124,87 @@ GitHub Actions run `52534383094` (quality, dependency audit, post-deploy v17 smo
 هیچ منبعی بدون مجوز روشن فعال نمی‌شود؛ هیچ کانفیگی بدون تست اتصال مجاز healthy نمی‌شود؛ هیچ Cron یا sync خودکاری تا تکمیل و آزمون منطق فعال نمی‌شود؛ و هیچ نسخه‌ای به production نمی‌رود تا تمام موانع بالا بسته شوند.
 
 **وضعیت فعلی: staging نسخه 17 منتشر شده؛ CI با 68 آزمون موفق و npm audit با صفر آسیب‌پذیری است؛ bootstrap واقعی، مجوز منابع و health check واقعی هنوز تکمیل نشده‌اند. پروژه هنوز آماده بهره‌برداری عمومی یا انتشار Production نیست.**
+
+## بازبینی سورس و اصلاحات امنیتی شاخه ممیزی - 2026-12-29
+
+### تأیید سورس اصلی
+
+شاخه develop/foundation دارای سورس TypeScript ماژولار، migrationهای تاریخی، تست‌های Vitest و workflow ساخت است. مقایسه GitHub بین commit سورس منتشرشده d5a6e5d5dfe24cd940f5369b7ed68e1827e5df5b و head شاخه توسعه 4f4ef1645e09abadbc199bf8706ae6b3739af43e نشان داد دو commit جلوتر است و تنها فایل تغییرکرده docs/IMPLEMENTATION_STATUS.md بوده است. بنابراین سورس برنامه در شاخه توسعه با سورس build منتشرشده برای Worker نسخه 17 هم‌تراز است؛ ادعای قبلیِ «عدم وجود سورس اصلی در تمام شاخه‌ها» اصلاح می‌شود. شاخه main همچنان baseline قبلی را دارد و تغییر نکرده است.
+
+### شواهد CI پیش از ممیزی
+
+Run 52534555812 روی commit 4f4ef1645e09abadbc199bf8706ae6b3739af43e با موفقیت کامل شد:
+- TypeScript typecheck: موفق.
+- 20 فایل تست و 68 آزمون: موفق.
+- npm audit: صفر آسیب‌پذیری high/critical.
+- Wrangler dry-run build و تولید artifact: موفق.
+- smoke test HTTP روی Worker staging نسخه 17: موفق.
+- انتشار artifact در شاخه جداگانه build/staging-bundle: موفق.
+
+این CI نسخه جدید را روی Worker مستقر نکرد؛ smoke test فقط نسخه‌ای را بررسی کرد که از قبل روی staging قرار داشت.
+
+### اصلاحات شاخه audit/foundation-review-2026-12-29
+
+این شاخه از develop/foundation ساخته شده و شامل اصلاحات زیر است:
+- CSP برای هر پاسخ HTML nonce تصادفی مجزا می‌سازد؛ script و style فقط با nonce اجرا می‌شوند و unsafe-inline حذف شده است.
+- bootstrap مالک با جدول موجود auth_rate_limits محدود شده است: پنج توکن اشتباه در پنجره ۱۵ دقیقه‌ای باعث مسدودی ۱۵ دقیقه‌ای همان IP می‌شود. ورود مدیر نیز اکنون هم bucket مستقل IP و هم bucket IP+ایمیل دارد تا چرخاندن ایمیل، محدودیت IP را دور نزند.
+- پاسخ bootstrap برای IP مسدودشده HTTP 429 می‌دهد.
+- تست‌های CSP nonce، یکتایی nonce، اعتبارسنجی ایمیل و rate limit اضافه شده‌اند.
+- پیکربندی پیش‌فرض Wrangler به Worker توسعه‌ای و env.staging به azadv2ray-staging-recovery با workers_dev=false و D1 placeholder منتقل شده‌اند؛ هیچ‌کدام به Worker یا D1 زنده متصل نیستند.
+- اسکریپت‌های deploy مستقیم staging و production حذف شده‌اند؛ build فقط dry-run است.
+- GitHub Actions به SHA ثابت pin شده‌اند و CI شاخه‌های audit/** را نیز بررسی می‌کند.
+
+آخرین اجرای CI روی commit 5f5c93afdd27e103179f5dddb7d9817f9483e7ec با نتیجه success پایان یافت (run 52589268636 روی push و run 52589276932 روی PR):
+- 21 فایل تست و 73 آزمون: موفق.
+- D1 محلی ایزوله با تمام migrationها ساخته شد؛ Worker محلی بالا آمد و health، CSP nonce، sources و auth guards با HTTP واقعی محلی موفق شدند.
+- پنج تلاش ناموفق bootstrap با D1 واقعی محلی، سپس پاسخ 429 در تلاش ششم تأیید شد.
+- پنج تلاش ناموفق login با D1 واقعی محلی، سپس پاسخ 429 برای IP-wide rate limit در تلاش ششم تأیید شد.
+- TypeScript: موفق.
+- npm audit: صفر آسیب‌پذیری high/critical.
+- release safety gate: موفق.
+- login rate-limit tests برای IP-wide و IP+email: موفق.
+- Wrangler dry-run build برای azadv2ray-staging-recovery با D1 placeholder: موفق.
+- انتشار artifact و smoke staging در این شاخه عمداً skipped شدند؛ هیچ deploy انجام نشد.
+
+**نکته حیاتی:** اصلاحات CSP و bootstrap فقط در شاخه ممیزی هستند و هنوز روی Worker زنده نسخه 17 اعمال نشده‌اند. تا زمان استقرار کنترل‌شده این نسخه و تست مرورگر واقعی، Secret bootstrap را تنظیم نکنید و حساب مالک نسازید.
+
+### وضعیت امنیت و انتشار
+
+- Worker staging موجود همچنان نسخه 17 است؛ هیچ deploy یا تغییر binding انجام نشده است.
+- D1 staging و D1 production در این عملیات فقط خوانده شده‌اند؛ هیچ write، migration، restore یا حذف انجام نشده است.
+- Worker production ایجاد یا منتشر نشده است.
+- مخزن GitHub در حال حاضر public و شاخه‌های مشاهده‌شده بدون branch protection هستند. تصمیم private/public و حفاظت main باید پیش از انتشار نهایی گرفته شود.
+- منابع upstream همچنان غیرفعال‌اند؛ مجوز بازنشر برای هیچ‌یک به‌صورت قابل اتکا تکمیل نشده است.
+- health check واقعی اتصال پروکسی وجود ندارد؛ وضعیت structural review به معنی healthy نیست.
+
+## آزمون تکمیلی نشست معتبر و CSRF - 2026-12-29
+
+در commit `9422f7f6780719527b5268b9eeaf38e0ef16f6fa`، اسکریپت smoke محلی گسترش یافت:
+- bootstrap موفق مالک روی D1 محلی با Secret موقت CI.
+- login واقعی و دریافت cookie نشست `__Host-azadv2ray_session`.
+- GET مسیر هویت با نشست معتبر: 200.
+- POST ساخت کاربر با همان cookie و Origin خارجی: 403 و بدون اجرای عملیات.
+- POST همان مسیر با Origin دقیق خود Worker: 201.
+- تغییر رمز با نشست معتبر، دریافت نشست جدید و تأیید نشست تازه: 200.
+- logout و رد نشست لغوشده در درخواست بعدی: 401.
+- bootstrap ناموفق و login ناموفق همچنان پس از پنج تلاش به 429 می‌رسند.
+- GitHub Actions run `52613163731`: موفق؛ 21 فایل تست، 73 آزمون، typecheck، npm audit با صفر آسیب‌پذیری high/critical، smoke محلی و Wrangler dry-run build.
+- publish-bundle و smoke-staging عمداً skipped شدند؛ Worker زنده تغییر نکرد.
+
+این تست CSRF در محیط محلی معتبر است، اما جایگزین مرورگر واقعی، آزمون مستقل یا تست روی staging نیست.
+
+
+## آزمون مرورگر Chromium و رابط موبایل - 2026-12-29
+
+در commit `d20f62b75adc1a0af76c30be0527ff07070e6d98`، job مستقل `browser-smoke` به GitHub Actions اضافه شد. آخرین CI با شناسه `52614245886` با نتیجه success پایان یافت:
+- 21 فایل تست و 73 آزمون واحد موفق.
+- TypeScript typecheck و npm audit موفق؛ صفر آسیب‌پذیری high/critical.
+- Worker و D1 محلی با migrationهای واقعی راه‌اندازی شدند.
+- Chromium headless با viewport 390×844 اجرا شد.
+- صفحه فارسی RTL، CSP nonce، bootstrap، login، dashboard، fetchهای مدیریتی و logout در مرورگر بررسی شدند.
+- هیچ CSP violation، JavaScript runtime error یا خطای console غیرمنتظره ثبت نشد؛ دو پاسخ 401 مربوط به نشست بدون ورود و پس از logout مورد انتظار بودند.
+- اسکرول افقی در عرض 390px مشاهده نشد.
+- Wrangler dry-run build موفق.
+- `publish-bundle` و `smoke-staging` عمداً skipped شدند؛ Worker زنده همچنان نسخه 17 است و تغییری نکرده است.
+
+این تست مرورگر در محیط محلی CI انجام شده و جایگزین آزمون روی staging زنده یا گوشی Android فیزیکی نیست.

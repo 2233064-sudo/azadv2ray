@@ -23,6 +23,24 @@ async function call(path: string, options: RequestInit = {}, env = fakeEnv()): P
 }
 
 describe("Worker HTTP boundary", () => {
+  it("uses per-response CSP nonces for inline script and style", async () => {
+    const response = await call("/");
+    const html = await response.text();
+    const policy = response.headers.get("content-security-policy") ?? "";
+    const scriptNonce = /<script nonce="([^"]+)">/.exec(html)?.[1];
+    const styleNonce = /<style nonce="([^"]+)">/.exec(html)?.[1];
+    expect(scriptNonce).toBeTruthy();
+    expect(styleNonce).toBe(scriptNonce);
+    expect(policy).toContain(`script-src 'nonce-${scriptNonce}'`);
+    expect(policy).toContain(`style-src 'nonce-${styleNonce}'`);
+    expect(policy).not.toContain("unsafe-inline");
+    const secondResponse = await call("/");
+    const secondHtml = await secondResponse.text();
+    const secondNonce = /<script nonce="([^"]+)">/.exec(secondHtml)?.[1];
+    expect(secondNonce).toBeTruthy();
+    expect(secondNonce).not.toBe(scriptNonce);
+  });
+
   it("reports healthy only when D1 responds", async () => {
     const response = await call("/api/v1/health");
     expect(response.status).toBe(200);
